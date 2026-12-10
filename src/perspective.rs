@@ -3,46 +3,39 @@ use sdl3::render::Texture;
 use sdl3::render::{FPoint, FRect, WindowCanvas};
 use sdl3::video::Window;
 
-pub fn interpolateGeometry (verticalAngle: f32, horizontalAngle: f32, rect: FRect, window: &Window) -> (FPoint, FPoint, FPoint, FPoint) {
-    let mut pointTL = FPoint::new(rect.x, rect.y);
-    let mut pointTR = FPoint::new(rect.x + rect.w, rect.y);
-    let mut pointBL = FPoint::new(rect.x, rect.y + rect.h);
-    let mut pointBR = FPoint::new(rect.x + rect.w, rect.y + rect.h);
-    let centerPoint = FPoint::new(pointTL.x + rect.w/2.0, pointTR.y + rect.h/2.0);
+pub fn interpolateGeometry (verticalAngle: f32, horizontalAngle: f32, rect: FRect, ballastPoint: (f32, f32, f32), window: &Window) -> (FPoint, FPoint, FPoint, FPoint) {
+    let depthH = rect.w * horizontalAngle.to_radians().sin();
+    let widthH = rect.w * horizontalAngle.to_radians().cos();
+    let height = rect.h * verticalAngle.to_radians().sin();
+    let heightDepth = rect.h * verticalAngle.to_radians().cos();
+    let depthV = heightDepth * horizontalAngle.to_radians().cos();
+    let widthV = heightDepth * horizontalAngle.to_radians().sin();
 
-    if verticalAngle == 0.0 {
-        return (pointTL, pointTR, pointBL, pointBR);
-    }
+    let x = ballastPoint.0;
+    let y = ballastPoint.1;
+    let z = ballastPoint.2;
 
-    let verticalPercentage = verticalAngle.to_radians().sin();
-    let textureHeight = rect.h * verticalPercentage;
+    let pointTL = (x - widthH / 2.0 + widthV / 2.0, y + height, z - depthH / 2.0 + depthV / 2.0);
+    let pointTR = (x + widthH / 2.0 + widthV / 2.0, y + height, z + depthH / 2.0 + depthV / 2.0);
+    let pointBL = (x - widthH / 2.0 - widthV / 2.0, y, z - depthH / 2.0 - depthV / 2.0);
+    let pointBR = (x + widthH / 2.0 - widthV / 2.0, y, z + depthH / 2.0 - depthV / 2.0);
 
-    let horizontalPercentage = horizontalAngle.to_radians().sin();
-    let textureWidth = rect.w * horizontalPercentage;
+    let pointTL = projectPoint(pointTL.0, pointTL.1, pointTL.2, window);
+    let pointTR = projectPoint(pointTR.0, pointTR.1, pointTR.2, window);
+    let pointBL = projectPoint(pointBL.0, pointBL.1, pointBL.2, window);
+    let pointBR = projectPoint(pointBR.0, pointBR.1, pointBR.2, window);
 
-    let vanishingPoint = FPoint::new(window.size_in_pixels().0 as f32 /2.0, window.size_in_pixels().1 as f32/2.0 - window.size_in_pixels().1 as f32 * verticalAngle.to_radians().tan());
-    let mut verticalDifference = pointTL.y - vanishingPoint.y;
-
-    let leftHorizontal = pointTL.x - vanishingPoint.x;
-    let leftAngle = (leftHorizontal / ((verticalDifference*verticalDifference) + (leftHorizontal*leftHorizontal)).sqrt()).asin().to_degrees();
-
-    let rightHorizontal = pointTR.x - vanishingPoint.x;
-    let rightAngle = (rightHorizontal / ((verticalDifference*verticalDifference) + (rightHorizontal*rightHorizontal)).sqrt()).asin().to_degrees();
-
-    pointTL.y = centerPoint.y - textureHeight / 2.0;
-    pointTR.y = centerPoint.y - textureHeight / 2.0;
-    pointBL.y = centerPoint.y + textureHeight / 2.0;
-    pointBR.y = centerPoint.y + textureHeight / 2.0;
-
-    pointTL.x = centerPoint.x - leftAngle.to_radians().tan() * verticalDifference;
-    pointTR.x = centerPoint.x - rightAngle.to_radians().tan() * verticalDifference;
-
-    verticalDifference += textureHeight;
-
-    pointBL.x = centerPoint.x - leftAngle.to_radians().tan() * verticalDifference;
-    pointBR.x = centerPoint.x - rightAngle.to_radians().tan() * verticalDifference;
 
     (pointTL, pointTR, pointBL, pointBR)
+}
+
+fn projectPoint (x: f32, y: f32, z: f32, window: &Window) -> FPoint {
+    let focal = 320.0;
+
+    let sx = window.size_in_pixels().0 as f32 /2.0 + focal * x / z;
+    let sy = window.size_in_pixels().1 as f32 /2.0 - focal * y / z;
+
+    FPoint { x: sx, y: sy }
 }
 
 pub fn scanlineRender (pointTL: FPoint, pointTR: FPoint, pointBL: FPoint, pointBR: FPoint, renderer: &mut WindowCanvas, image: &Texture) {

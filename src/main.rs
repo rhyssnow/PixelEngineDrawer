@@ -26,12 +26,12 @@ fn main() {
 
 fn renderLoop(renderer: &mut WindowCanvas, window: & Window, imageTexture: Texture) {
     let mut running = true;
-    let scalingFactor = 6.0;
+    let scalingFactor = 320.0;
 
     //let w = imageTexture.width() as f32 * scalingFactor;
     //let h = imageTexture.height() as f32 * scalingFactor;
-    let w = 400.0;
-    let h = 400.0;
+    let w = 40.0;
+    let h = 40.0;
     let x = (window.size_in_pixels().0 as f32 - w) / 2.0;
     let y = (window.size_in_pixels().1 as f32 - h) / 2.0;
 
@@ -63,6 +63,6 @@ fn input ( running: &mut bool, window: &Window) {
 }
 
 fn render(imageTexture: &Texture, renderer: &mut WindowCanvas, window: &Window, imageLocation: FRect) {
-    let points = interpolateGeometry(20.0, imageLocation, window);
+    let points = interpolateGeometry(60.0, 0.0, imageLocation, (0.0, 0.0, 30.0), window);
     scanlineRender(points.0, points.1, points.2, points.3, renderer, imageTexture);
 }
