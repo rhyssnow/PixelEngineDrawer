@@ -63,6 +63,6 @@ fn input ( running: &mut bool, window: &Window) {
 }
 
 fn render(imageTexture: &Texture, renderer: &mut WindowCanvas, window: &Window, imageLocation: FRect) {
-    let points = interpolateGeometry(60.0, 0.0, imageLocation, (0.0, 0.0, 30.0), window);
-    scanlineRender(points.0, points.1, points.2, points.3, renderer, imageTexture);
+    let points = interpolateGeometry(0.0, 0.0, imageLocation, (0.0, 0.0, 20.0), window);
+    scanlineRender(points.0, points.1, points.2, points.3, renderer, imageTexture)
 }
