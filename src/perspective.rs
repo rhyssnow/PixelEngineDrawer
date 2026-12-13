@@ -93,32 +93,37 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
 
     println!("calc time: {:?}", time.elapsed());
     time = Instant::now();
-    for column in 0..imageWidth as usize {
-        for row in 0..imageHeight as usize {
-            let pointTL = pointsInImage[column* (imageHeight as usize + 1)+row];
-            let pointTR = pointsInImage[column* (imageHeight as usize + 1)+(row + 1)];
-            let pointBL = pointsInImage[(column + 1)* (imageHeight as usize + 1)+row];
-            let pointBR = pointsInImage[(column + 1)* (imageHeight as usize + 1)+row + 1];
 
-            let indices = VertexIndices::from(&[
-                0,1,3,
-                0,2,3
-            ][..]);
 
-            let pixelColor = getPixelColor(image, column, row).expect("Pixel format not recognized");
 
-            let mut vertices = Vec::<Vertex>::new();
+    let mut vertices = Vec::new();
+    let mut indices = Vec::new();
+
+    let mut pixelColor= FColor::RGBA(1.0, 1.0, 1.0, 1.0);
+
+    for column in 0..imageWidth as usize + 1{
+        for row in 0..imageHeight as usize  + 1{
+            let base = column*(imageHeight as usize + 1) + row;
+            let pointTL = pointsInImage[base];
+
+            if column != imageWidth as usize  && row != imageHeight as usize {
+                pixelColor = getPixelColor(image, column, row).expect("Pixel format not recognized");
+
+                let base = base as u32;
+
+                indices.extend_from_slice(&[
+                    base, base + imageHeight as u32 + 1, base + imageHeight as u32 + 2,
+                    base, base + imageHeight as u32 + 2, base + 1,
+                ])
+            }
+
             vertices.push(Vertex{ position: pointTL, color: pixelColor, tex_coord: pointTL });
-            vertices.push(Vertex{ position: pointTR, color: pixelColor, tex_coord: pointTR });
-            vertices.push(Vertex{ position: pointBL, color: pixelColor, tex_coord: pointBL });
-            vertices.push(Vertex{ position: pointBR, color: pixelColor, tex_coord: pointBR });
-
-            renderer.render_geometry(&vertices, None, indices).unwrap()
         }
     }
+    let indices = VertexIndices::from(indices.as_slice());
+
+    renderer.render_geometry(&vertices, None, indices).unwrap();
     println!("render time: {:?}", time.elapsed())
-    //logic goes here
-    //tmp
 }
 
 fn getPixelColor (surface: &Surface, column: usize, row: usize) -> Option<FColor> {
