@@ -1,5 +1,5 @@
 use std::time::Instant;
-use sdl3::pixels::{ FColor};
+use sdl3::pixels::{Color, FColor};
 use sdl3::render::{ Vertex, VertexIndices};
 use sdl3::render::{FPoint, WindowCanvas};
 use sdl3::surface::Surface;
@@ -63,8 +63,7 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
     let mut y = pointTL.1;
     let mut z = pointTL.2 + cameraDistance;
 
-    let mut pointsInImage: Vec<FPoint> = Vec::with_capacity((imageWidth as usize + 1) * (imageHeight as usize));
-
+    let mut vertices = Vec::with_capacity((imageWidth as usize + 1) * (imageHeight as usize + 1));
     let mut time = Instant::now();
 
     let mut window = window.size_in_pixels();
@@ -73,6 +72,8 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
 
     let window = (window.0 as f32, window.1 as f32);
 
+    let color = FColor::RGB(1.0, 1.0, 1.0);
+
     for _i in 0..imageWidth as i32 + 1 {
 
         let mut usedX = x;
@@ -80,7 +81,8 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
         let mut usedZ = z;
 
         for _i in 0..imageHeight as i32 + 1  {
-            pointsInImage.push(projectPoint(usedX, usedY, usedZ, window));
+            let point = projectPoint(usedX, usedY, usedZ, window);
+            vertices.push(Vertex{position: point, color, tex_coord: point});
             usedX += planeWidthV;
             usedY += planeHeightV;
             usedZ += planeDepthV;
@@ -96,18 +98,20 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
 
 
 
-    let mut vertices = Vec::new();
-    let mut indices = Vec::new();
-
+    let mut indices = Vec::with_capacity(6 * imageWidth as usize * imageHeight as usize);
     let mut pixelColor= FColor::RGBA(1.0, 1.0, 1.0, 1.0);
 
+    let pixels = unsafe { image.without_lock().unwrap()};
+    let bytesPerPixel = image.pixel_format().bytes_per_pixel();
+    let pitch = image.pitch() as usize;
+
     for column in 0..imageWidth as usize + 1{
+        let columnBase = column*(imageHeight as usize + 1);
         for row in 0..imageHeight as usize  + 1{
-            let base = column*(imageHeight as usize + 1) + row;
-            let pointTL = pointsInImage[base];
+            let base = columnBase + row;
 
             if column != imageWidth as usize  && row != imageHeight as usize {
-                pixelColor = getPixelColor(image, column, row).expect("Pixel format not recognized");
+                pixelColor = getPixelColor(pixels, bytesPerPixel, pitch, column, row).expect("Pixel format not recognized");
 
                 let base = base as u32;
 
@@ -117,7 +121,7 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
                 ])
             }
 
-            vertices.push(Vertex{ position: pointTL, color: pixelColor, tex_coord: pointTL });
+            vertices[base].color = pixelColor;
         }
     }
     let indices = VertexIndices::from(indices.as_slice());
@@ -126,11 +130,8 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
     println!("render time: {:?}", time.elapsed())
 }
 
-fn getPixelColor (surface: &Surface, column: usize, row: usize) -> Option<FColor> {
-    let pixels = unsafe { surface.without_lock().unwrap()};
-    let bytesPerPixel = surface.pixel_format().bytes_per_pixel();
-
-    let indexOffset = row * surface.pitch() as usize + column * bytesPerPixel;
+fn getPixelColor (pixels: &[u8], bytesPerPixel: usize, pitch: usize, column: usize, row: usize) -> Option<FColor> {
+    let indexOffset = row * pitch + column * bytesPerPixel;
 
     let color;
     match bytesPerPixel {
