@@ -3,7 +3,7 @@
 
 use rfd::FileDialog;
 use sdl3::pixels::Color;
-use sdl3::render::{FRect, Texture, WindowCanvas};
+use sdl3::render::{Texture, WindowCanvas};
 use sdl3::surface::Surface;
 use sdl3::video::Window;
 use crate::perspective::{interpolateGeometry, scanlineRender};
@@ -32,14 +32,10 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, imageTexture: Textu
     //let h = imageTexture.height() as f32 * scalingFactor;
     let w = 40.0;
     let h = 40.0;
-    let x = (window.size_in_pixels().0 as f32 - w) / 2.0;
-    let y = (window.size_in_pixels().1 as f32 - h) / 2.0;
-
-    let imageLocation = FRect::new(x, y, w, h);
 
     while running {
         input(&mut running, window);
-        render(&imageTexture, renderer, window, imageLocation);
+        render(&imageTexture, renderer, window, (w, h));
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
 
@@ -62,7 +58,7 @@ fn input ( running: &mut bool, window: &Window) {
     }
 }
 
-fn render(imageTexture: &Texture, renderer: &mut WindowCanvas, window: &Window, imageLocation: FRect) {
-    let points = interpolateGeometry(0.0, 0.0, imageLocation, (0.0, 0.0, 20.0), window);
-    scanlineRender(points.0, points.1, points.2, points.3, renderer, imageTexture)
+fn render(imageTexture: &Texture, renderer: &mut WindowCanvas, window: &Window, imageDimensions: (f32, f32)) {
+    let points = interpolateGeometry(0.0, 10.0, imageDimensions, (0.0, 0.0, 20.0));
+    scanlineRender(points.0, points.1, points.2, points.3, renderer, imageTexture, window);
 }
