@@ -1,7 +1,12 @@
 use std::time::Instant;
-use sdl3::render::Texture;
-use sdl3::render::{FPoint, FRect, WindowCanvas};
+use sdl3::pixels::{ FColor};
+use sdl3::render::{ Vertex, VertexIndices};
+use sdl3::render::{FPoint, WindowCanvas};
+use sdl3::surface::Surface;
 use sdl3::video::Window;
+
+const focal: f32 = 320.0;
+const cameraDistance: f32 =200.0;
 
 pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageDimensions: (f32, f32), mut ballastPoint: (f32, f32, f32)) -> ((f32, f32, f32), (f32, f32, f32), (f32, f32, f32), (f32, f32, f32)) {
     let cameraAngle = 45.0;
@@ -31,20 +36,18 @@ pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageD
     (threeDRect)
 }
 
-fn projectPoint (x: f32, y: f32, mut z: f32, window: &Window) -> FPoint {
-    let cameraDistance = 5.0;
-    let focal = 640.0;
+fn projectPoint (x: f32, y: f32, mut z: f32, window: (f32, f32)) -> FPoint {
     if z < 1.0 {
         z = 1.0;
     }
-    z+= cameraDistance;
-    let sx = window.size_in_pixels().0 as f32 /2.0 + focal * x / z;
-    let sy = window.size_in_pixels().1 as f32 /2.0 - focal * y / z;
+    let invZ = 1.0 / z;
+    let sx = window.0 + focal * x * invZ;
+    let sy = window.1 - focal * y * invZ;
 
     FPoint { x: sx, y: sy }
 }
 
-pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), pointBL: (f32, f32, f32), pointBR: (f32, f32, f32), renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
+pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), pointBL: (f32, f32, f32), pointBR: (f32, f32, f32), renderer: &mut WindowCanvas, image: &Surface, window: &Window) {
     let imageHeight = image.height() as f32;
     let imageWidth = image.width() as f32;
 
@@ -58,38 +61,83 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
 
     let mut x = pointTL.0;
     let mut y = pointTL.1;
-    let mut z = pointTL.2;
+    let mut z = pointTL.2 + cameraDistance;
 
-    let mut pointsInImage: Vec<Vec<FPoint>> = Vec::new();
+    let mut pointsInImage: Vec<FPoint> = Vec::with_capacity((imageWidth as usize + 1) * (imageHeight as usize));
 
-    let time = Instant::now();
+    let mut time = Instant::now();
+
+    let mut window = window.size_in_pixels();
+    window.0 /= 2;
+    window.1 /= 2;
+
+    let window = (window.0 as f32, window.1 as f32);
+
     for _i in 0..imageWidth as i32 + 1 {
-        let mut pointsInColumn = Vec::new();
 
-        for row in 0..imageHeight as i32 + 1  {
-            pointsInColumn.push(projectPoint(x + planeWidthV * row as f32, y + planeHeightV * row as f32, z + planeDepthV * row as f32, window));
+        let mut usedX = x;
+        let mut usedY = y;
+        let mut usedZ = z;
+
+        for _i in 0..imageHeight as i32 + 1  {
+            pointsInImage.push(projectPoint(usedX, usedY, usedZ, window));
+            usedX += planeWidthV;
+            usedY += planeHeightV;
+            usedZ += planeDepthV;
         }
-
-        pointsInImage.push(pointsInColumn);
 
         x += planeWidthH;
         y += planeHeightH;
         z += planeDepthH;
     }
-    println!("Scanline render time: {:?}", time.elapsed());
+
+    println!("calc time: {:?}", time.elapsed());
+    time = Instant::now();
     for column in 0..imageWidth as usize {
         for row in 0..imageHeight as usize {
-            let pointTL = pointsInImage[column][row];
-            let pointBR = pointsInImage[column + 1][row + 1];
-            let width = pointBR.x - pointTL.x;
-            let height = pointBR.y - pointTL.y;
+            let pointTL = pointsInImage[column* (imageHeight as usize + 1)+row];
+            let pointTR = pointsInImage[column* (imageHeight as usize + 1)+(row + 1)];
+            let pointBL = pointsInImage[(column + 1)* (imageHeight as usize + 1)+row];
+            let pointBR = pointsInImage[(column + 1)* (imageHeight as usize + 1)+row + 1];
 
-            let renderRect = FRect::new(pointTL.x, pointTL.y, width, height);
-            let sourceRect = FRect::new(column as f32, row as f32, 1.0, 1.0);
+            let indices = VertexIndices::from(&[
+                0,1,3,
+                0,2,3
+            ][..]);
 
-            renderer.copy(image, sourceRect, renderRect).unwrap();
+            let pixelColor = getPixelColor(image, column, row).expect("Pixel format not recognized");
+
+            let mut vertices = Vec::<Vertex>::new();
+            vertices.push(Vertex{ position: pointTL, color: pixelColor, tex_coord: pointTL });
+            vertices.push(Vertex{ position: pointTR, color: pixelColor, tex_coord: pointTR });
+            vertices.push(Vertex{ position: pointBL, color: pixelColor, tex_coord: pointBL });
+            vertices.push(Vertex{ position: pointBR, color: pixelColor, tex_coord: pointBR });
+
+            renderer.render_geometry(&vertices, None, indices).unwrap()
         }
     }
+    println!("render time: {:?}", time.elapsed())
     //logic goes here
     //tmp
+}
+
+fn getPixelColor (surface: &Surface, column: usize, row: usize) -> Option<FColor> {
+    let pixels = unsafe { surface.without_lock().unwrap()};
+    let bytesPerPixel = surface.pixel_format().bytes_per_pixel();
+
+    let indexOffset = row * surface.pitch() as usize + column * bytesPerPixel;
+
+    let color;
+    match bytesPerPixel {
+        4 => {
+            color = FColor::RGBA(pixels[indexOffset] as f32 / 255.0, pixels[indexOffset+1] as f32 / 255.0, pixels[indexOffset+2] as f32 / 255.0, pixels[indexOffset+3] as f32 / 255.0);
+        }
+        3 => {
+            color = FColor::RGB(pixels[indexOffset] as f32 / 255.0, pixels[indexOffset+1] as f32 / 255.0, pixels[indexOffset+2] as f32 / 255.0);
+        }
+        _ => {
+            return None;
+        }
+    }
+    Some(color)
 }

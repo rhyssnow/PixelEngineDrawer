@@ -18,24 +18,19 @@ fn main() {
     let file = FileDialog::new().add_filter("rust", &["png"]).set_directory("~").pick_file();
 
     let imageSurface = Surface::load_png(file.unwrap()).unwrap();
-    let mut imageTexture = renderer.create_texture_from_surface(imageSurface).unwrap();
-    imageTexture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
 
-    renderLoop(&mut renderer, &window, imageTexture);
+    renderLoop(&mut renderer, &window, imageSurface);
 }
 
-fn renderLoop(renderer: &mut WindowCanvas, window: & Window, imageTexture: Texture) {
+fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Surface) {
     let mut running = true;
-    let scalingFactor = 320.0;
 
-    //let w = imageTexture.width() as f32 * scalingFactor;
-    //let h = imageTexture.height() as f32 * scalingFactor;
-    let w = 40.0;
-    let h = 40.0;
+    let w = image.width() as f32;
+    let h = image.height() as f32;
 
     while running {
         input(&mut running, window);
-        render(&imageTexture, renderer, window, (w, h));
+        render(&image, renderer, window, (w, h));
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
 
@@ -58,7 +53,8 @@ fn input ( running: &mut bool, window: &Window) {
     }
 }
 
-fn render(imageTexture: &Texture, renderer: &mut WindowCanvas, window: &Window, imageDimensions: (f32, f32)) {
-    let points = interpolateGeometry(0.0, -10.0, imageDimensions, (0.0, 0.0, 20.0));
-    scanlineRender(points.0, points.1, points.2, points.3, renderer, imageTexture, window);
+
+fn render(image: &Surface, renderer: &mut WindowCanvas, window: &Window, imageDimensions: (f32, f32)) {
+    let points = interpolateGeometry(0.0,  0.0, imageDimensions, (0.0, 0.0, 30.0));
+    scanlineRender(points.0, points.1, points.2, points.3, renderer, image, window);
 }
