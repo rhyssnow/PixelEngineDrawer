@@ -1,5 +1,4 @@
 use std::time::Instant;
-use sdl3::pixels::Color;
 use sdl3::render::Texture;
 use sdl3::render::{FPoint, FRect, WindowCanvas};
 use sdl3::video::Window;
@@ -22,8 +21,8 @@ pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageD
     let y = ballastPoint.1;
     let z = ballastPoint.2;
 
-    let pointTL = (x - widthH / 2.0 + widthV / 2.0, y + height / 2.0, z - depthH / 2.0 + depthV / 2.0);
-    let pointTR = (x + widthH / 2.0 + widthV / 2.0, y + height / 2.0, z + depthH / 2.0 + depthV / 2.0);
+    let pointTL = (x - widthH / 2.0 + widthV / 2.0, y + height / 2.0, z + depthH / 2.0 + depthV / 2.0);
+    let pointTR = (x + widthH / 2.0 + widthV / 2.0, y + height / 2.0, z - depthH / 2.0 + depthV / 2.0);
     let pointBL = (x - widthH / 2.0 - widthV / 2.0, y - height / 2.0, z + depthH / 2.0 - depthV / 2.0);
     let pointBR = (x + widthH / 2.0 - widthV / 2.0, y - height / 2.0, z - depthH / 2.0 - depthV / 2.0);
 
@@ -32,14 +31,13 @@ pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageD
     (threeDRect)
 }
 
-fn projectPoint (mut x: f32, mut y: f32, z: f32, window: &Window) -> FPoint {
-    let focal = 320.0;
-    if x == 0.0 {
-        x = 0.1;
+fn projectPoint (x: f32, y: f32, mut z: f32, window: &Window) -> FPoint {
+    let cameraDistance = 5.0;
+    let focal = 640.0;
+    if z < 1.0 {
+        z = 1.0;
     }
-    if y == 0.0 {
-        y = 0.1;
-    }
+    z+= cameraDistance;
     let sx = window.size_in_pixels().0 as f32 /2.0 + focal * x / z;
     let sy = window.size_in_pixels().1 as f32 /2.0 - focal * y / z;
 
