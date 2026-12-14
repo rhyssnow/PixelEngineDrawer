@@ -7,7 +7,7 @@ use sdl3::video::Window;
 const FOCAL: f32 = 320.0;
 const CAMERA_DISTANCE: f32 =200.0;
 
-pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageDimensions: (f32, f32), mut ballastPoint: (f32, f32, f32)) -> ((f32, f32, f32), (f32, f32, f32), (f32, f32, f32), (f32, f32, f32)) {
+pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageDimensions: (f32, f32), mut ballastPoint: (f32, f32, f32), cameraPos: (f32, f32, f32)) -> ((f32, f32, f32), (f32, f32, f32), (f32, f32, f32), (f32, f32, f32)) {
     let cameraAngle = 45.0;
     verticalAngle += cameraAngle;
 
@@ -25,10 +25,10 @@ pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageD
     let y = ballastPoint.1;
     let z = ballastPoint.2;
 
-    let pointTL = (x - widthH / 2.0 + widthV / 2.0, y + height / 2.0, z + depthH / 2.0 + depthV / 2.0);
-    let pointTR = (x + widthH / 2.0 + widthV / 2.0, y + height / 2.0, z - depthH / 2.0 + depthV / 2.0);
-    let pointBL = (x - widthH / 2.0 - widthV / 2.0, y - height / 2.0, z + depthH / 2.0 - depthV / 2.0);
-    let pointBR = (x + widthH / 2.0 - widthV / 2.0, y - height / 2.0, z - depthH / 2.0 - depthV / 2.0);
+    let pointTL = (x - widthH / 2.0 + widthV / 2.0 + cameraPos.0, y + height / 2.0 + cameraPos.1, z + depthH / 2.0 + depthV / 2.0 + cameraPos.2);
+    let pointTR = (x + widthH / 2.0 + widthV / 2.0, y + height / 2.0 + cameraPos.1, z - depthH / 2.0 + depthV / 2.0 + cameraPos.2);
+    let pointBL = (x - widthH / 2.0 - widthV / 2.0, y - height / 2.0 + cameraPos.1, z + depthH / 2.0 - depthV / 2.0 + cameraPos.2);
+    let pointBR = (x + widthH / 2.0 - widthV / 2.0, y - height / 2.0 + cameraPos.1, z - depthH / 2.0 - depthV / 2.0 + cameraPos.2);
 
     let threeDRect = (pointTL, pointTR, pointBL, pointBR);
 
