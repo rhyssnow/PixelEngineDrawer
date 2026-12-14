@@ -2,12 +2,11 @@
 #![allow(non_snake_case)]
 
 use rfd::FileDialog;
-use sdl3::libc::qsort;
 use sdl3::pixels::Color;
 use sdl3::render::{ScaleMode, Texture, WindowCanvas};
 use sdl3::surface::Surface;
 use sdl3::video::Window;
-use crate::perspective::{interpolateGeometry, scanlineRender};
+use crate::perspective::{fpoint3d, renderObject};
 
 mod perspective;
 
@@ -30,10 +29,12 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
 
     let w = image.width() as f32;
     let h = image.height() as f32;
+    
+    let mut renderObject = renderObject::new(fpoint3d{x: 0.0, y: 0.0, z: 30.0}, (w, h), 0, 0.0, 0.0);
 
     while running {
-        input(&mut running, window);
-        render(&image, renderer, window, (w, h));
+        input(&mut running);
+        render(&image, renderer, window, &mut renderObject);
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
 
@@ -42,7 +43,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     }
 }
 
-fn input ( running: &mut bool, window: &Window) {
+fn input ( running: &mut bool) {
     let mut eventPump = sdl3::init().unwrap().event_pump().unwrap();
 
     for event in eventPump.poll_iter() {
@@ -57,8 +58,7 @@ fn input ( running: &mut bool, window: &Window) {
 }
 
 
-fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, imageDimensions: (f32, f32)) {
+fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObject: &mut renderObject) {
     let cameraPosition = (0.0, 0.0, 200.0);
-    let points = interpolateGeometry(0.0,  0.0, imageDimensions, (0.0, 0.0, 30.0), cameraPosition);
-    scanlineRender(points.0, points.1, points.2, points.3, renderer, image, window);
+    renderObject.render(cameraPosition, renderer, image, window)
 }
