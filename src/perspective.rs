@@ -5,8 +5,6 @@ use sdl3::render::{FPoint, WindowCanvas};
 use sdl3::video::Window;
 
 const FOCAL: f32 = 320.0;
-const CAMERA_DISTANCE: f32 =200.0;
-
 pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageDimensions: (f32, f32), mut ballastPoint: (f32, f32, f32), cameraPos: (f32, f32, f32)) -> ((f32, f32, f32), (f32, f32, f32), (f32, f32, f32), (f32, f32, f32)) {
     let cameraAngle = 45.0;
     verticalAngle += cameraAngle;
@@ -26,13 +24,13 @@ pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageD
     let z = ballastPoint.2;
 
     let pointTL = (x - widthH / 2.0 + widthV / 2.0 + cameraPos.0, y + height / 2.0 + cameraPos.1, z + depthH / 2.0 + depthV / 2.0 + cameraPos.2);
-    let pointTR = (x + widthH / 2.0 + widthV / 2.0, y + height / 2.0 + cameraPos.1, z - depthH / 2.0 + depthV / 2.0 + cameraPos.2);
-    let pointBL = (x - widthH / 2.0 - widthV / 2.0, y - height / 2.0 + cameraPos.1, z + depthH / 2.0 - depthV / 2.0 + cameraPos.2);
-    let pointBR = (x + widthH / 2.0 - widthV / 2.0, y - height / 2.0 + cameraPos.1, z - depthH / 2.0 - depthV / 2.0 + cameraPos.2);
+    let pointTR = (x + widthH / 2.0 + widthV / 2.0 + cameraPos.0, y + height / 2.0 + cameraPos.1, z - depthH / 2.0 + depthV / 2.0 + cameraPos.2);
+    let pointBL = (x - widthH / 2.0 - widthV / 2.0 + cameraPos.0, y - height / 2.0 + cameraPos.1, z + depthH / 2.0 - depthV / 2.0 + cameraPos.2);
+    let pointBR = (x + widthH / 2.0 - widthV / 2.0 + cameraPos.0, y - height / 2.0 + cameraPos.1, z - depthH / 2.0 - depthV / 2.0 + cameraPos.2);
 
     let threeDRect = (pointTL, pointTR, pointBL, pointBR);
 
-    (threeDRect)
+    threeDRect
 }
 
 fn projectPoint (x: f32, y: f32, mut z: f32, window: (f32, f32)) -> FPoint {
@@ -54,13 +52,17 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
     let mut vertices: Vec<Vertex> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
 
+    let baseX = pointTL.0;
+    let baseY = pointTL.1;
+    let baseZ = pointTL.2;
+
     let planeWidthH = pointTR.0 - pointTL.0;
     let planeHeightH = pointTR.1 - pointTL.1;
     let planeDepthH = pointTR.2 - pointTL.2;
 
-    let planeWidthV = (pointBL.0 - pointTL.0);
-    let planeHeightV = (pointBL.1 - pointTL.1);
-    let planeDepthV = (pointBL.2 - pointTL.2);
+    let planeWidthV = pointBL.0 - pointTL.0;
+    let planeHeightV = pointBL.1 - pointTL.1;
+    let planeDepthV = pointBL.2 - pointTL.2;
 
     let mut windowDimensions = window.size_in_pixels();
     windowDimensions.0 /= 2;
@@ -77,11 +79,10 @@ pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), point
         let growthHRow = planeHeightV * texX;
         let growthDRow = planeDepthV * texX;
 
-
         for column in 0..SUBDIVISIONS +1 {
             let texY = column as f32 / (SUBDIVISIONS+1) as f32;
 
-            let point = projectPoint(planeWidthH * texY + growthWRow, planeHeightH * texY + growthHRow, planeDepthH * texY + growthDRow + CAMERA_DISTANCE, windowDimensions);
+            let point = projectPoint(baseX + planeWidthH * texY + growthWRow, baseY + planeHeightH * texY + growthHRow, baseZ + planeDepthH * texY + growthDRow, windowDimensions);
 
             vertices.push(Vertex{position: point, color, tex_coord: FPoint{x: texX, y: texY}});
 

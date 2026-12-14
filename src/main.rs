@@ -58,6 +58,7 @@ fn input ( running: &mut bool, window: &Window) {
 
 
 fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, imageDimensions: (f32, f32)) {
-    let points = interpolateGeometry(0.0,  0.0, imageDimensions, (0.0, 0.0, 30.0));
+    let cameraPosition = (0.0, 0.0, 200.0);
+    let points = interpolateGeometry(0.0,  0.0, imageDimensions, (0.0, 0.0, 30.0), cameraPosition);
     scanlineRender(points.0, points.1, points.2, points.3, renderer, image, window);
 }
