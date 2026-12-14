@@ -2,8 +2,9 @@
 #![allow(non_snake_case)]
 
 use rfd::FileDialog;
+use sdl3::libc::qsort;
 use sdl3::pixels::Color;
-use sdl3::render::{Texture, WindowCanvas};
+use sdl3::render::{ScaleMode, Texture, WindowCanvas};
 use sdl3::surface::Surface;
 use sdl3::video::Window;
 use crate::perspective::{interpolateGeometry, scanlineRender};
@@ -18,11 +19,13 @@ fn main() {
     let file = FileDialog::new().add_filter("rust", &["png"]).set_directory("~").pick_file();
 
     let imageSurface = Surface::load_png(file.unwrap()).unwrap();
+    let mut imageTexture = renderer.create_texture_from_surface(&imageSurface).unwrap();
+    imageTexture.set_scale_mode(ScaleMode::Nearest);
 
-    renderLoop(&mut renderer, &window, imageSurface);
+    renderLoop(&mut renderer, &window, imageTexture);
 }
 
-fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Surface) {
+fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     let mut running = true;
 
     let w = image.width() as f32;
@@ -54,7 +57,7 @@ fn input ( running: &mut bool, window: &Window) {
 }
 
 
-fn render(image: &Surface, renderer: &mut WindowCanvas, window: &Window, imageDimensions: (f32, f32)) {
+fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, imageDimensions: (f32, f32)) {
     let points = interpolateGeometry(0.0,  0.0, imageDimensions, (0.0, 0.0, 30.0));
     scanlineRender(points.0, points.1, points.2, points.3, renderer, image, window);
 }

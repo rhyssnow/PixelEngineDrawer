@@ -1,12 +1,11 @@
 use std::time::Instant;
-use sdl3::pixels::{Color, FColor};
-use sdl3::render::{ Vertex, VertexIndices};
+use sdl3::pixels::{ FColor};
+use sdl3::render::{Texture, Vertex, VertexIndices};
 use sdl3::render::{FPoint, WindowCanvas};
-use sdl3::surface::Surface;
 use sdl3::video::Window;
 
-const focal: f32 = 320.0;
-const cameraDistance: f32 =200.0;
+const FOCAL: f32 = 320.0;
+const CAMERA_DISTANCE: f32 =200.0;
 
 pub fn interpolateGeometry (mut verticalAngle: f32, horizontalAngle: f32, imageDimensions: (f32, f32), mut ballastPoint: (f32, f32, f32)) -> ((f32, f32, f32), (f32, f32, f32), (f32, f32, f32), (f32, f32, f32)) {
     let cameraAngle = 45.0;
@@ -41,109 +40,66 @@ fn projectPoint (x: f32, y: f32, mut z: f32, window: (f32, f32)) -> FPoint {
         z = 1.0;
     }
     let invZ = 1.0 / z;
-    let sx = window.0 + focal * x * invZ;
-    let sy = window.1 - focal * y * invZ;
+    let sx = window.0 + FOCAL * x * invZ;
+    let sy = window.1 - FOCAL * y * invZ;
 
     FPoint { x: sx, y: sy }
 }
 
-pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), pointBL: (f32, f32, f32), pointBR: (f32, f32, f32), renderer: &mut WindowCanvas, image: &Surface, window: &Window) {
-    let imageHeight = image.height() as f32;
-    let imageWidth = image.width() as f32;
+pub fn scanlineRender (pointTL: (f32, f32, f32), pointTR: (f32, f32, f32), pointBL: (f32, f32, f32), pointBR: (f32, f32, f32), renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
+    const SUBDIVISIONS: usize = 16;
 
-    let planeWidthH = (pointTR.0 - pointTL.0) / imageWidth;
-    let planeHeightH = (pointTR.1 - pointTL.1) / imageWidth;
-    let planeDepthH = (pointTR.2 - pointTL.2) / imageWidth;
+    let time = Instant::now();
 
-    let planeWidthV = (pointBL.0 - pointTL.0) / imageHeight;
-    let planeHeightV = (pointBL.1 - pointTL.1) / imageHeight;
-    let planeDepthV = (pointBL.2 - pointTL.2) / imageHeight;
+    let mut vertices: Vec<Vertex> = Vec::new();
+    let mut indices: Vec<u32> = Vec::new();
 
-    let mut x = pointTL.0;
-    let mut y = pointTL.1;
-    let mut z = pointTL.2 + cameraDistance;
+    let planeWidthH = pointTR.0 - pointTL.0;
+    let planeHeightH = pointTR.1 - pointTL.1;
+    let planeDepthH = pointTR.2 - pointTL.2;
 
-    let mut vertices = Vec::with_capacity((imageWidth as usize + 1) * (imageHeight as usize + 1));
-    let mut time = Instant::now();
+    let planeWidthV = (pointBL.0 - pointTL.0);
+    let planeHeightV = (pointBL.1 - pointTL.1);
+    let planeDepthV = (pointBL.2 - pointTL.2);
 
-    let mut window = window.size_in_pixels();
-    window.0 /= 2;
-    window.1 /= 2;
+    let mut windowDimensions = window.size_in_pixels();
+    windowDimensions.0 /= 2;
+    windowDimensions.1 /= 2;
+    let windowDimensions = (windowDimensions.0 as f32, windowDimensions.1 as f32);
 
-    let window = (window.0 as f32, window.1 as f32);
+    let color = FColor::RGBA(1.0, 1.0, 1.0, 1.0);
 
-    let color = FColor::RGB(1.0, 1.0, 1.0);
+    for row in 0..SUBDIVISIONS + 1 {
+        let texX = row as f32 / (SUBDIVISIONS+1) as f32;
+        let rowBase = row*(SUBDIVISIONS + 1);
 
-    for _i in 0..imageWidth as i32 + 1 {
-
-        let mut usedX = x;
-        let mut usedY = y;
-        let mut usedZ = z;
-
-        for _i in 0..imageHeight as i32 + 1  {
-            let point = projectPoint(usedX, usedY, usedZ, window);
-            vertices.push(Vertex{position: point, color, tex_coord: point});
-            usedX += planeWidthV;
-            usedY += planeHeightV;
-            usedZ += planeDepthV;
-        }
-
-        x += planeWidthH;
-        y += planeHeightH;
-        z += planeDepthH;
-    }
-
-    println!("calc time: {:?}", time.elapsed());
-    time = Instant::now();
+        let growthWRow = planeWidthV * texX;
+        let growthHRow = planeHeightV * texX;
+        let growthDRow = planeDepthV * texX;
 
 
+        for column in 0..SUBDIVISIONS +1 {
+            let texY = column as f32 / (SUBDIVISIONS+1) as f32;
 
-    let mut indices = Vec::with_capacity(6 * imageWidth as usize * imageHeight as usize);
-    let mut pixelColor= FColor::RGBA(1.0, 1.0, 1.0, 1.0);
+            let point = projectPoint(planeWidthH * texY + growthWRow, planeHeightH * texY + growthHRow, planeDepthH * texY + growthDRow + CAMERA_DISTANCE, windowDimensions);
 
-    let pixels = unsafe { image.without_lock().unwrap()};
-    let bytesPerPixel = image.pixel_format().bytes_per_pixel();
-    let pitch = image.pitch() as usize;
+            vertices.push(Vertex{position: point, color, tex_coord: FPoint{x: texX, y: texY}});
 
-    for column in 0..imageWidth as usize + 1{
-        let columnBase = column*(imageHeight as usize + 1);
-        for row in 0..imageHeight as usize  + 1{
-            let base = columnBase + row;
+            let base = rowBase + column;
 
-            if column != imageWidth as usize  && row != imageHeight as usize {
-                pixelColor = getPixelColor(pixels, bytesPerPixel, pitch, column, row).expect("Pixel format not recognized");
+            if column != SUBDIVISIONS && row != SUBDIVISIONS {
+                indices.push(base as u32);
+                indices.push(base as u32 + SUBDIVISIONS as u32 + 1);
+                indices.push(base as u32 + SUBDIVISIONS as u32 + 2);
 
-                let base = base as u32;
-
-                indices.extend_from_slice(&[
-                    base, base + imageHeight as u32 + 1, base + imageHeight as u32 + 2,
-                    base, base + imageHeight as u32 + 2, base + 1,
-                ])
+                indices.push(base as u32);
+                indices.push(base as u32 + SUBDIVISIONS as u32 + 2);
+                indices.push(base as u32 + 1);
             }
-
-            vertices[base].color = pixelColor;
         }
     }
-    let indices = VertexIndices::from(indices.as_slice());
 
-    renderer.render_geometry(&vertices, None, indices).unwrap();
-    println!("render time: {:?}", time.elapsed())
-}
+    println!("render time: {:?}", time.elapsed());
 
-fn getPixelColor (pixels: &[u8], bytesPerPixel: usize, pitch: usize, column: usize, row: usize) -> Option<FColor> {
-    let indexOffset = row * pitch + column * bytesPerPixel;
-
-    let color;
-    match bytesPerPixel {
-        4 => {
-            color = FColor::RGBA(pixels[indexOffset] as f32 / 255.0, pixels[indexOffset+1] as f32 / 255.0, pixels[indexOffset+2] as f32 / 255.0, pixels[indexOffset+3] as f32 / 255.0);
-        }
-        3 => {
-            color = FColor::RGB(pixels[indexOffset] as f32 / 255.0, pixels[indexOffset+1] as f32 / 255.0, pixels[indexOffset+2] as f32 / 255.0);
-        }
-        _ => {
-            return None;
-        }
-    }
-    Some(color)
+    renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
 }
