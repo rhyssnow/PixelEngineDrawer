@@ -30,25 +30,34 @@ impl renderObject {
     }
     fn interpolateGeometry (&mut self, cameraPos: (f32, f32, f32)) {
         let cameraAngle = 45.0;
-        let verticalAngle = self.verticalAngle + cameraAngle;
 
         let YZRatio =  90.0/ cameraAngle;
         let y = self.ballastPoint.y + self.ballastPoint.z /YZRatio;
 
-        let depthH = self.imageDimensions.0 * self.horizontalAngle.to_radians().sin();
+        let depthHeight = self.imageDimensions.0 * self.horizontalAngle.to_radians().sin();
         let widthH = self.imageDimensions.0 * self.horizontalAngle.to_radians().cos();
-        let height = self.imageDimensions.1 * verticalAngle.to_radians().sin();
-        let heightDepth = self.imageDimensions.1 * verticalAngle.to_radians().cos();
-        let depthV = heightDepth * self.horizontalAngle.to_radians().cos();
+        let heightH = depthHeight * (self.verticalAngle + cameraAngle).to_radians().sin();
+        let mut depthH = depthHeight * (self.verticalAngle + cameraAngle).to_radians().cos();
+        let mut height = self.imageDimensions.1 * self.verticalAngle.to_radians().sin();
+        let heightDepth = self.imageDimensions.1 * self.verticalAngle.to_radians().cos();
+        let mut depthV = heightDepth * self.horizontalAngle.to_radians().cos();
         let widthV = heightDepth * self.horizontalAngle.to_radians().sin();
+
+        let cHeight = (depthV + depthH) * cameraAngle.to_radians().sin();
+
+        let dVP = depthV / (depthH + depthV);
+
+        height += cHeight;
+        depthV -= cHeight * dVP;
+        depthH -= cHeight * (1.0-dVP);
 
         let x = self.ballastPoint.x;
         let z = self.ballastPoint.z;
 
-        let pointTL = fpoint3d{x: x - widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 + cameraPos.1,z: z + depthH / 2.0 + depthV / 2.0 + cameraPos.2};
-        let pointTR = fpoint3d{x: x + widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 + cameraPos.1,z: z - depthH / 2.0 + depthV / 2.0 + cameraPos.2};
-        let pointBL = fpoint3d{x: x - widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 + cameraPos.1,z: z + depthH / 2.0 - depthV / 2.0 + cameraPos.2};
-        let pointBR = fpoint3d{x: x + widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 + cameraPos.1,z: z - depthH / 2.0 - depthV / 2.0 + cameraPos.2};
+        let pointTL = fpoint3d{x: x - widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 + heightH / 2.0 + cameraPos.1,z: z + depthH / 2.0 + depthV / 2.0 + cameraPos.2};
+        let pointTR = fpoint3d{x: x + widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 - heightH / 2.0 + cameraPos.1,z: z - depthH / 2.0 + depthV / 2.0 + cameraPos.2};
+        let pointBL = fpoint3d{x: x - widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 + heightH / 2.0 + cameraPos.1,z: z + depthH / 2.0 - depthV / 2.0 + cameraPos.2};
+        let pointBR = fpoint3d{x: x + widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 - heightH / 2.0 + cameraPos.1,z: z - depthH / 2.0 - depthV / 2.0 + cameraPos.2};
 
         let threeDRect = (pointTL, pointTR, pointBL, pointBR);
 
@@ -62,7 +71,7 @@ impl renderObject {
         let subdivisions: usize;
 
         if self.imageDimensions.0 * self.imageDimensions.1 > 150000.0 {
-            subdivisions = 64;
+            subdivisions = 96;
         }
         else {
             subdivisions = 16
