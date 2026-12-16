@@ -30,7 +30,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     let w = image.width() as f32;
     let h = image.height() as f32;
 
-    let mut renderObject = renderObject::new(fpoint3d{x: 0.0, y: 0.0, z: 30.0}, (w, h), 0, 20.0, 0.0);
+    let mut renderObject = renderObject::new(fpoint3d{x: 0.0, y: -40.0, z: 30.0}, (w, h), 0, 0.0, 0.0);
 
     while running {
         input(&mut running);
@@ -59,6 +59,6 @@ fn input ( running: &mut bool) {
 
 
 fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObject: &mut renderObject) {
-    let cameraPosition = (0.0, 0.0, 180.0);
+    let cameraPosition = (0.0, 0.0, 80.0);
     renderObject.render(cameraPosition, renderer, image, window)
 }

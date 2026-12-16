@@ -17,22 +17,24 @@ pub struct renderObject {
     verticalAngle: f32,
     imageDimensions: (f32, f32),
     texPos: usize,
-    corners: (fpoint3d, fpoint3d, fpoint3d, fpoint3d),
+    corners: [fpoint3d; 4],
 }
 const FOCAL: f32 = 320.0;
 
 impl renderObject {
-    pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: (fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0})}}
+    pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}]}}
 
     pub fn render(&mut self, cameraPos: (f32, f32, f32), renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
         self.interpolateGeometry(cameraPos);
         self.scanlineRender(renderer, image, window);
     }
     fn interpolateGeometry (&mut self, cameraPos: (f32, f32, f32)) {
-        let cameraAngle = 45.0;
+        let cameraAngle: f32 = 45.0;
 
-        let YZRatio =  90.0/ cameraAngle;
-        let y = self.ballastPoint.y + self.ballastPoint.z /YZRatio;
+        let y = self.ballastPoint.y + self.ballastPoint.z * cameraAngle.to_radians().sin() *2.0;
+        let z = self.ballastPoint.z * cameraAngle.to_radians().cos();
+        let x = self.ballastPoint.x;
+
 
         let depthHeight = self.imageDimensions.0 * self.horizontalAngle.to_radians().sin();
         let widthH = self.imageDimensions.0 * self.horizontalAngle.to_radians().cos();
@@ -51,31 +53,20 @@ impl renderObject {
         depthV -= cHeight * dVP;
         depthH -= cHeight * (1.0-dVP);
 
-        let x = self.ballastPoint.x;
-        let z = self.ballastPoint.z;
 
         let pointTL = fpoint3d{x: x - widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 + heightH / 2.0 + cameraPos.1,z: z + depthH / 2.0 + depthV / 2.0 + cameraPos.2};
         let pointTR = fpoint3d{x: x + widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 - heightH / 2.0 + cameraPos.1,z: z - depthH / 2.0 + depthV / 2.0 + cameraPos.2};
         let pointBL = fpoint3d{x: x - widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 + heightH / 2.0 + cameraPos.1,z: z + depthH / 2.0 - depthV / 2.0 + cameraPos.2};
         let pointBR = fpoint3d{x: x + widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 - heightH / 2.0 + cameraPos.1,z: z - depthH / 2.0 - depthV / 2.0 + cameraPos.2};
 
-        let threeDRect = (pointTL, pointTR, pointBL, pointBR);
+        let threeDRect = [pointTL, pointTR, pointBL, pointBR];
 
         self.corners = threeDRect;
     }
     fn scanlineRender (&self,  renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
-        let pointTL = self.corners.0.clone();
-        let pointTR = self.corners.1.clone();
-        let pointBL = self.corners.2.clone();
-
-        let subdivisions: usize;
-
-        if self.imageDimensions.0 * self.imageDimensions.1 > 150000.0 {
-            subdivisions = 96;
-        }
-        else {
-            subdivisions = 16
-        }
+        let pointTL = self.corners[0].clone();
+        let pointTR = self.corners[1].clone();
+        let pointBL = self.corners[2].clone();
 
         let time = Instant::now();
 
@@ -94,6 +85,22 @@ impl renderObject {
         let planeHeightV = pointBL.y - pointTL.y;
         let planeDepthV = pointBL.z - pointTL.z;
 
+        let mut shallowD = pointTL.z;
+        let mut deepD = pointTL.z;
+
+        for point in self.corners.iter().skip(1) {
+            if point.z < shallowD {
+                shallowD = point.z;
+            }
+            else if point.z > deepD {
+                deepD = point.z;
+            }
+        }
+
+        let totalDepth = deepD - shallowD;
+        let subdivisions = findSubdivisionCount(totalDepth, 5.0, 96);
+        println!("Subdivisions: {}", subdivisions);
+
         let mut windowDimensions = window.size_in_pixels();
         windowDimensions.0 /= 2;
         windowDimensions.1 /= 2;
@@ -101,8 +108,10 @@ impl renderObject {
 
         let color = FColor::RGBA(1.0, 1.0, 1.0, 1.0);
 
+        let subdivisionMult = 1.0 / subdivisions as f32;
+
         for row in 0..subdivisions + 1 {
-            let texY = row as f32 / subdivisions as f32;
+            let texY = row as f32 * subdivisionMult;
             let rowBase = row*(subdivisions + 1);
 
             let growthWRow = planeWidthV * texY;
@@ -110,7 +119,7 @@ impl renderObject {
             let growthDRow = planeDepthV * texY;
 
             for column in 0..subdivisions +1 {
-                let texX = column as f32 / subdivisions as f32;
+                let texX = column as f32 * subdivisionMult;
 
                 let point = projectPoint(baseX + planeWidthH * texX + growthWRow, baseY + planeHeightH * texX + growthHRow, baseZ + planeDepthH * texX + growthDRow, windowDimensions);
 
@@ -134,6 +143,16 @@ impl renderObject {
 
         renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
     }
+}
+
+fn findSubdivisionCount (planeDepth: f32, desiredDepth: f32, maxSubdivisions: usize) -> usize {
+    for subdivision in 1..maxSubdivisions {
+        let divisionDepth = planeDepth / subdivision as f32;
+        if divisionDepth < desiredDepth {
+            return subdivision;
+        }
+    }
+    maxSubdivisions
 }
 
 fn projectPoint (x: f32, y: f32, mut z: f32, window: (f32, f32)) -> FPoint {
