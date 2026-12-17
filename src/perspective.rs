@@ -26,7 +26,7 @@ impl renderObject {
 
     pub fn render(&mut self, cameraPos: (f32, f32, f32), renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
         self.interpolateGeometry(cameraPos);
-        self.scanlineRender(renderer, image, window);
+        self.subdivisionRender(renderer, image, window);
     }
     fn interpolateGeometry (&mut self, cameraPos: (f32, f32, f32)) {
         let cameraAngle: f32 = 45.0;
@@ -40,16 +40,16 @@ impl renderObject {
         let widthH = self.imageDimensions.0 * self.horizontalAngle.to_radians().cos();
         let heightH = depthHeight * (self.verticalAngle + cameraAngle).to_radians().sin();
         let mut depthH = depthHeight * (self.verticalAngle + cameraAngle).to_radians().cos();
-        let mut height = self.imageDimensions.1 * self.verticalAngle.to_radians().sin();
-        let heightDepth = self.imageDimensions.1 * self.verticalAngle.to_radians().cos();
+        let height = self.imageDimensions.1 * (self.verticalAngle + cameraAngle).to_radians().sin();
+        let heightDepth = self.imageDimensions.1 * (self.verticalAngle + cameraAngle).to_radians().cos();
         let mut depthV = heightDepth * self.horizontalAngle.to_radians().cos();
-        let widthV = heightDepth * self.horizontalAngle.to_radians().sin();
+        let widthV = self.imageDimensions.1 * self.horizontalAngle.to_radians().sin();
 
         let cHeight = (depthV + depthH) * cameraAngle.to_radians().sin();
 
         let dVP = depthV / (depthH + depthV);
 
-        height += cHeight;
+        //height += cHeight;
         depthV -= cHeight * dVP;
         depthH -= cHeight * (1.0-dVP);
 
@@ -63,7 +63,7 @@ impl renderObject {
 
         self.corners = threeDRect;
     }
-    fn scanlineRender (&self,  renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
+    fn subdivisionRender (&self,  renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
         let pointTL = self.corners[0].clone();
         let pointTR = self.corners[1].clone();
         let pointBL = self.corners[2].clone();
