@@ -24,11 +24,11 @@ const FOCAL: f32 = 320.0;
 impl renderObject {
     pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}]}}
 
-    pub fn render(&mut self, cameraPos: (f32, f32, f32), renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
+    pub fn render(&mut self, cameraPos: fpoint3d, renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
         self.interpolateGeometry(cameraPos);
         self.subdivisionRender(renderer, image, window);
     }
-    fn interpolateGeometry (&mut self, cameraPos: (f32, f32, f32)) {
+    fn interpolateGeometry (&mut self, cameraPos: fpoint3d) {
         let cameraAngle: f32 = 45.0;
 
         let y = self.ballastPoint.y + self.ballastPoint.z * cameraAngle.to_radians().sin() *2.0;
@@ -49,15 +49,14 @@ impl renderObject {
 
         let dVP = depthV / (depthH + depthV);
 
-        //height += cHeight;
         depthV -= cHeight * dVP;
         depthH -= cHeight * (1.0-dVP);
 
 
-        let pointTL = fpoint3d{x: x - widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 + heightH / 2.0 + cameraPos.1,z: z + depthH / 2.0 + depthV / 2.0 + cameraPos.2};
-        let pointTR = fpoint3d{x: x + widthH / 2.0 + widthV / 2.0 + cameraPos.0,y: y + height / 2.0 - heightH / 2.0 + cameraPos.1,z: z - depthH / 2.0 + depthV / 2.0 + cameraPos.2};
-        let pointBL = fpoint3d{x: x - widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 + heightH / 2.0 + cameraPos.1,z: z + depthH / 2.0 - depthV / 2.0 + cameraPos.2};
-        let pointBR = fpoint3d{x: x + widthH / 2.0 - widthV / 2.0 + cameraPos.0,y: y - height / 2.0 - heightH / 2.0 + cameraPos.1,z: z - depthH / 2.0 - depthV / 2.0 + cameraPos.2};
+        let pointTL = fpoint3d{x: x - widthH / 2.0 + widthV / 2.0 + cameraPos.x, y: y + height / 2.0 + heightH / 2.0 + cameraPos.y, z: z + depthH / 2.0 + depthV / 2.0 + cameraPos.z};
+        let pointTR = fpoint3d{x: x + widthH / 2.0 + widthV / 2.0 + cameraPos.x, y: y + height / 2.0 - heightH / 2.0 + cameraPos.y, z: z - depthH / 2.0 + depthV / 2.0 + cameraPos.z};
+        let pointBL = fpoint3d{x: x - widthH / 2.0 - widthV / 2.0 + cameraPos.x, y: y - height / 2.0 + heightH / 2.0 + cameraPos.y, z: z + depthH / 2.0 - depthV / 2.0 + cameraPos.z};
+        let pointBR = fpoint3d{x: x + widthH / 2.0 - widthV / 2.0 + cameraPos.x, y: y - height / 2.0 - heightH / 2.0 + cameraPos.y, z: z - depthH / 2.0 - depthV / 2.0 + cameraPos.z};
 
         let threeDRect = [pointTL, pointTR, pointBL, pointBR];
 

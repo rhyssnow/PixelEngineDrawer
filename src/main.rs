@@ -59,6 +59,6 @@ fn input ( running: &mut bool) {
 
 
 fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObject: &mut renderObject) {
-    let cameraPosition = (0.0, 0.0, 500.0);
+    let cameraPosition = fpoint3d{x:0.0, y:0.0, z:200.0};
     renderObject.render(cameraPosition, renderer, image, window)
 }
