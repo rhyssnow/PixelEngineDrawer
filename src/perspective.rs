@@ -11,6 +11,11 @@ pub struct fpoint3d {
     pub(crate) z: f32
 }
 
+pub struct camera {
+    pub position: fpoint3d,
+    pub angle: f32
+}
+
 pub struct renderObject {
     ballastPoint: fpoint3d,
     horizontalAngle: f32,
@@ -24,18 +29,18 @@ const FOCAL: f32 = 320.0;
 impl renderObject {
     pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}]}}
 
-    pub fn render(&mut self, cameraPos: fpoint3d, renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
-        self.interpolateGeometry(cameraPos);
+    pub fn render(&mut self, camera: &camera, renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
+        self.interpolateGeometry(camera);
         self.subdivisionRender(renderer, image, window);
     }
-    fn interpolateGeometry (&mut self, cameraPos: fpoint3d) {
-        let cameraAngle: f32 = 45.0;
+    fn interpolateGeometry (&mut self, camera: &camera) {
+        let cameraAngle: f32 = camera.angle;
+        let cameraPos = camera.position.clone();
 
         let y = self.ballastPoint.y + self.ballastPoint.z * cameraAngle.to_radians().sin() *2.0;
         let z = self.ballastPoint.z * cameraAngle.to_radians().cos();
         let x = self.ballastPoint.x;
-
-
+        
         let depthHeight = self.imageDimensions.0 * self.horizontalAngle.to_radians().sin();
         let widthH = self.imageDimensions.0 * self.horizontalAngle.to_radians().cos();
         let heightH = depthHeight * (self.verticalAngle + cameraAngle).to_radians().sin();
@@ -51,7 +56,6 @@ impl renderObject {
 
         depthV -= cHeight * dVP;
         depthH -= cHeight * (1.0-dVP);
-
 
         let pointTL = fpoint3d{x: x - widthH / 2.0 + widthV / 2.0 + cameraPos.x, y: y + height / 2.0 + heightH / 2.0 + cameraPos.y, z: z + depthH / 2.0 + depthV / 2.0 + cameraPos.z};
         let pointTR = fpoint3d{x: x + widthH / 2.0 + widthV / 2.0 + cameraPos.x, y: y + height / 2.0 - heightH / 2.0 + cameraPos.y, z: z - depthH / 2.0 + depthV / 2.0 + cameraPos.z};

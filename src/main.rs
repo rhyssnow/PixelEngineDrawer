@@ -1,12 +1,15 @@
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 
+use std::time::Instant;
 use rfd::FileDialog;
+use sdl3::keyboard::{Keycode, Scancode};
+use sdl3::libc::time;
 use sdl3::pixels::Color;
 use sdl3::render::{ScaleMode, Texture, WindowCanvas};
 use sdl3::surface::Surface;
 use sdl3::video::Window;
-use crate::perspective::{fpoint3d, renderObject};
+use crate::perspective::{camera, fpoint3d, renderObject};
 
 mod perspective;
 
@@ -32,9 +35,12 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
 
     let mut renderObject = renderObject::new(fpoint3d{x: 0.0, y: -0.0, z: 5.0}, (w, h), 0, 20.0, 0.0);
 
+    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: 45.0};
+
+    let mut inputTime = Instant::now();
     while running {
-        input(&mut running);
-        render(&image, renderer, window, &mut renderObject);
+        input(&mut running, &mut camera, &mut inputTime);
+        render(&image, renderer, window, &mut renderObject, &camera);
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
 
@@ -43,8 +49,35 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     }
 }
 
-fn input ( running: &mut bool) {
+fn input (running: &mut bool, camera: &mut camera, time: &mut Instant) {
     let mut eventPump = sdl3::init().unwrap().event_pump().unwrap();
+
+    let keyboardState = eventPump.keyboard_state();
+    let movement = time.elapsed().as_secs_f32() * 500.0;
+    *time = Instant::now();
+
+    if keyboardState.is_scancode_pressed(Scancode::W) {
+        camera.position.z -= movement * 0.5;
+        camera.position.y -= movement;
+    }
+    if keyboardState.is_scancode_pressed(Scancode::S) {
+        camera.position.z += movement * 0.5;
+        camera.position.y += movement;
+    }
+    if keyboardState.is_scancode_pressed(Scancode::D) {
+        camera.position.x -= movement * 1.5;
+    }
+    if keyboardState.is_scancode_pressed(Scancode::A) {
+        camera.position.x += movement * 1.5;
+    }
+    if keyboardState.is_scancode_pressed(Scancode::Space) {
+        camera.position.y -= movement;
+        camera.position.z += movement * 0.5;
+    }
+    if keyboardState.is_scancode_pressed(Scancode::LShift) {
+        camera.position.y += movement;
+        camera.position.z -= movement * 0.5;
+    }
 
     for event in eventPump.poll_iter() {
         use sdl3::event::Event;
@@ -58,7 +91,6 @@ fn input ( running: &mut bool) {
 }
 
 
-fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObject: &mut renderObject) {
-    let cameraPosition = fpoint3d{x:0.0, y:0.0, z:200.0};
+fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObject: &mut renderObject, cameraPosition: &camera) {
     renderObject.render(cameraPosition, renderer, image, window)
 }
