@@ -35,7 +35,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
 
     let mut renderObject = renderObject::new(fpoint3d{x: 0.0, y: -0.0, z: 5.0}, (w, h), 0, 20.0, 0.0);
 
-    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: 45.0};
+    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: 30.0};
 
     let mut inputTime = Instant::now();
     while running {
@@ -56,27 +56,30 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant) {
     let movement = time.elapsed().as_secs_f32() * 500.0;
     *time = Instant::now();
 
+    let scalingFactorD = camera.angle.to_radians().cos();
+    let scalingFactorH = camera.angle.to_radians().sin();
+
     if keyboardState.is_scancode_pressed(Scancode::W) {
-        camera.position.z -= movement * 0.5;
+        camera.position.z -= movement * scalingFactorD;
         camera.position.y -= movement;
     }
     if keyboardState.is_scancode_pressed(Scancode::S) {
-        camera.position.z += movement * 0.5;
+        camera.position.z += movement * scalingFactorD;
         camera.position.y += movement;
     }
     if keyboardState.is_scancode_pressed(Scancode::D) {
-        camera.position.x -= movement * 1.5;
+        camera.position.x -= movement * (1.0 + scalingFactorD);
     }
     if keyboardState.is_scancode_pressed(Scancode::A) {
-        camera.position.x += movement * 1.5;
+        camera.position.x += movement * (1.0 + scalingFactorD);
     }
     if keyboardState.is_scancode_pressed(Scancode::Space) {
         camera.position.y -= movement;
-        camera.position.z += movement * 0.5;
+        camera.position.z += movement * scalingFactorH;
     }
     if keyboardState.is_scancode_pressed(Scancode::LShift) {
         camera.position.y += movement;
-        camera.position.z -= movement * 0.5;
+        camera.position.z -= movement * scalingFactorH;
     }
 
     for event in eventPump.poll_iter() {
@@ -85,6 +88,9 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant) {
             Event::Quit { .. } => {
                 *running = false;
             },
+            Event::MouseWheel { y, .. } => {
+                camera.position.z += (camera.position.z / 20.0 + 1.0) * y;
+            }
             _ => {}
         }
     }
