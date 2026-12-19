@@ -1,6 +1,6 @@
 use std::time::Instant;
 use sdl3::EventPump;
-use sdl3::keyboard::{KeyboardState, Scancode};
+use sdl3::keyboard::{ Scancode};
 use sdl3::pixels::{Color, FColor};
 use sdl3::rect::Point;
 use sdl3::render::{Texture, Vertex};
@@ -42,10 +42,10 @@ impl renderObject {
             self.ballastPoint.z -= movement;
         }
         if keyboardState.is_scancode_pressed(Scancode::A) {
-            self.ballastPoint.x -= movement;
+            self.ballastPoint.x -= movement * 2.0;
         }
         if keyboardState.is_scancode_pressed(Scancode::D) {
-            self.ballastPoint.x += movement;
+            self.ballastPoint.x += movement * 2.0;
         }
         if keyboardState.is_scancode_pressed(Scancode::LShift) {
             self.ballastPoint.y -= movement;
@@ -207,14 +207,19 @@ impl renderObject {
         renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
     }
     pub fn pressed (&self, mouseX: f32, mouseY: f32, window: &Window) -> bool {
-        let mousePoint = FPoint::new(mouseX, mouseY);
+        let mousePoint = Point::new(mouseX as i32, mouseY as i32);
 
         let dimensions = (window.size_in_pixels().0 as f32 / 2.0, window.size_in_pixels().1 as f32 / 2.0);
 
-        let pointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions);
-        let pointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions);
-        let pointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions);
-        let pointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions);
+        let FPointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions);
+        let FPointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions);
+        let FPointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions);
+        let FPointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions);
+
+        let pointTL = (FPointTL.x as i32, FPointTL.y as i32).into();
+        let pointTR = (FPointTR.x as i32, FPointTR.y as i32).into();
+        let pointBL = (FPointBL.x as i32, FPointBL.y as i32).into();
+        let pointBR = (FPointBR.x as i32, FPointBR.y as i32).into();
 
         if pointIsInTriangle(mousePoint, pointTL, pointTR, pointBL) {
             return true;
@@ -227,7 +232,7 @@ impl renderObject {
     }
 }
 
-fn pointIsInTriangle (point: FPoint, pointA: FPoint, pointB: FPoint, pointC: FPoint) -> bool {
+fn pointIsInTriangle (point: Point, pointA: Point, pointB: Point, pointC: Point) -> bool {
     let triangleArea = areaTriangle(pointA, pointB, pointC);
     let pTArea1 = areaTriangle(point, pointA, pointB);
     let pTArea2 = areaTriangle(point, pointB, pointC);
@@ -236,7 +241,7 @@ fn pointIsInTriangle (point: FPoint, pointA: FPoint, pointB: FPoint, pointC: FPo
     triangleArea == pTArea1 + pTArea2 + pTArea3
 }
 
-fn areaTriangle (pointA: FPoint, pointB: FPoint, pointC: FPoint) -> f32 {
+fn areaTriangle (pointA: Point, pointB: Point, pointC: Point) -> i32 {
     (pointA.x * (pointB.y - pointC.y) + pointB.x * (pointC.y - pointA.y) + pointC.x * (pointA.y-pointB.y)).abs()
 }
 
