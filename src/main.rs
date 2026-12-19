@@ -5,6 +5,7 @@ use std::time::Instant;
 use rfd::FileDialog;
 use sdl3::keyboard::{Keycode, Scancode};
 use sdl3::libc::time;
+use sdl3::mouse::MouseButton;
 use sdl3::pixels::Color;
 use sdl3::render::{ScaleMode, Texture, WindowCanvas};
 use sdl3::surface::Surface;
@@ -33,14 +34,17 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     let w = image.width() as f32;
     let h = image.height() as f32;
 
-    let mut renderObject = renderObject::new(fpoint3d{x: 0.0, y: -0.0, z: 5.0}, (w, h), 0, 20.0, 0.0);
+    let mut renderObjects = Vec::new();
+    renderObjects.push(renderObject::new(fpoint3d{x: 0.0, y: -0.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
 
     let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: 30.0};
 
+    let mut activeObject: Option<usize> = None;
+
     let mut inputTime = Instant::now();
     while running {
-        input(&mut running, &mut camera, &mut inputTime);
-        render(&image, renderer, window, &mut renderObject, &camera);
+        input(&mut running, &mut camera, &mut inputTime, &mut renderObjects, &mut activeObject, window);
+        render(&image, renderer, window, &mut renderObjects, &camera, &activeObject);
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
 
@@ -49,38 +53,49 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     }
 }
 
-fn input (running: &mut bool, camera: &mut camera, time: &mut Instant) {
+fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObjects: &mut Vec<renderObject>, activeObject: &mut Option<usize>, window: &Window) {
     let mut eventPump = sdl3::init().unwrap().event_pump().unwrap();
 
     let keyboardState = eventPump.keyboard_state();
-    let movement = time.elapsed().as_secs_f32() * 500.0;
+    let movement = time.elapsed().as_secs_f32() * 300.0;
     *time = Instant::now();
 
     let scalingFactorD = camera.angle.to_radians().cos();
     let scalingFactorH = camera.angle.to_radians().sin();
 
-    if keyboardState.is_scancode_pressed(Scancode::W) {
-        camera.position.z -= movement * scalingFactorD;
-        camera.position.y -= movement;
+    if activeObject.is_none() {
+        if keyboardState.is_scancode_pressed(Scancode::W) {
+            camera.position.z -= movement * scalingFactorD;
+            camera.position.y -= movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::S) {
+            camera.position.z += movement * scalingFactorD;
+            camera.position.y += movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::D) {
+            camera.position.x -= movement * (1.0 + scalingFactorD);
+        }
+        if keyboardState.is_scancode_pressed(Scancode::A) {
+            camera.position.x += movement * (1.0 + scalingFactorD);
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Space) {
+            camera.position.y -= movement;
+            camera.position.z += movement * scalingFactorH;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::LShift) {
+            camera.position.y += movement;
+            camera.position.z -= movement * scalingFactorH;
+        }
     }
-    if keyboardState.is_scancode_pressed(Scancode::S) {
-        camera.position.z += movement * scalingFactorD;
-        camera.position.y += movement;
+
+    match activeObject {
+        Some(id) => {
+            renderObjects[*id].input(&mut eventPump, movement);
+        }
+        None => {}
     }
-    if keyboardState.is_scancode_pressed(Scancode::D) {
-        camera.position.x -= movement * (1.0 + scalingFactorD);
-    }
-    if keyboardState.is_scancode_pressed(Scancode::A) {
-        camera.position.x += movement * (1.0 + scalingFactorD);
-    }
-    if keyboardState.is_scancode_pressed(Scancode::Space) {
-        camera.position.y -= movement;
-        camera.position.z += movement * scalingFactorH;
-    }
-    if keyboardState.is_scancode_pressed(Scancode::LShift) {
-        camera.position.y += movement;
-        camera.position.z -= movement * scalingFactorH;
-    }
+
+    let mouseState = eventPump.mouse_state();
 
     for event in eventPump.poll_iter() {
         use sdl3::event::Event;
@@ -91,12 +106,40 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant) {
             Event::MouseWheel { y, .. } => {
                 camera.position.z += (camera.position.z / 20.0 + 1.0) * y;
             }
+            Event::MouseButtonDown { mouse_btn, .. } => {
+                if mouse_btn == MouseButton::Left {
+                    renderObjects.sort_by(|a, b| b.ballastPoint.z.partial_cmp(&a.ballastPoint.z).unwrap());
+                    let mut pressed = false;
+
+                    for (i, renderObject) in renderObjects.iter().enumerate() {
+                        if renderObject.pressed(mouseState.x(), mouseState.y(), window) {
+                            pressed = true;
+                            *activeObject = Some(i);
+                            break;
+                        }
+                    }
+
+                    if !pressed {
+                        *activeObject = None;
+                    }
+                }
+            }
             _ => {}
         }
     }
 }
 
 
-fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObject: &mut renderObject, cameraPosition: &camera) {
-    renderObject.render(cameraPosition, renderer, image, window)
+fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, cameraPosition: &camera, activeObject: &Option<usize>) {
+    for renderObject in renderObjects.iter_mut() {
+        renderObject.render(cameraPosition, renderer, image, window)
+    }
+
+    match activeObject {
+        Some(id) => {
+            renderObjects[*id].activeRender(renderer, window);
+        }
+        None => {}
+    }
 }
+

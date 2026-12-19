@@ -1,5 +1,8 @@
 use std::time::Instant;
-use sdl3::pixels::{ FColor};
+use sdl3::EventPump;
+use sdl3::keyboard::{KeyboardState, Scancode};
+use sdl3::pixels::{Color, FColor};
+use sdl3::rect::Point;
 use sdl3::render::{Texture, Vertex};
 use sdl3::render::{FPoint, WindowCanvas};
 use sdl3::video::Window;
@@ -17,7 +20,7 @@ pub struct camera {
 }
 
 pub struct renderObject {
-    ballastPoint: fpoint3d,
+    pub(crate) ballastPoint: fpoint3d,
     horizontalAngle: f32,
     verticalAngle: f32,
     imageDimensions: (f32, f32),
@@ -29,6 +32,63 @@ const FOCAL: f32 = 320.0;
 impl renderObject {
     pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}]}}
 
+    pub fn input(&mut self, events: &mut EventPump, movement: f32) {
+        let keyboardState = events.keyboard_state();
+
+        if keyboardState.is_scancode_pressed(Scancode::W) {
+            self.ballastPoint.z += movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::S) {
+            self.ballastPoint.z -= movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::A) {
+            self.ballastPoint.x -= movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::D) {
+            self.ballastPoint.x += movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::LShift) {
+            self.ballastPoint.y -= movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Space) {
+            self.ballastPoint.y += movement;
+        }
+
+        if keyboardState.is_scancode_pressed(Scancode::Up) {
+            self.verticalAngle -= movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Down) {
+            self.verticalAngle += movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Left) {
+            self.horizontalAngle += movement;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Right) {
+            self.horizontalAngle -= movement;
+        }
+    }
+    pub fn activeRender (&self, renderer: &mut WindowCanvas, window: &Window) {
+        let color = Color::RGB(2, 111, 244);
+        let radius = 5.0;
+        let dimensions = (window.size_in_pixels().0 as f32 / 2.0, window.size_in_pixels().1 as f32 / 2.0);
+
+        let pointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions);
+        let pointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions);
+        let pointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions);
+        let pointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions);
+
+        renderer.set_draw_color(color);
+
+        renderer.draw_line(pointTL, pointTR).unwrap();
+        renderer.draw_line(pointTR, pointBR).unwrap();
+        renderer.draw_line(pointBL, pointBR).unwrap();
+        renderer.draw_line(pointBL, pointTL).unwrap();
+
+        renderCircle(renderer, pointTL.x, pointTL.y, radius, color);
+        renderCircle(renderer, pointTR.x, pointTR.y, radius, color);
+        renderCircle(renderer, pointBL.x, pointBL.y, radius, color);
+        renderCircle(renderer, pointBR.x, pointBR.y, radius, color);
+    }
     pub fn render(&mut self, camera: &camera, renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
         self.interpolateGeometry(camera);
         self.subdivisionRender(renderer, image, window);
@@ -146,6 +206,38 @@ impl renderObject {
 
         renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
     }
+    pub fn pressed (&self, mouseX: f32, mouseY: f32, window: &Window) -> bool {
+        let mousePoint = FPoint::new(mouseX, mouseY);
+
+        let dimensions = (window.size_in_pixels().0 as f32 / 2.0, window.size_in_pixels().1 as f32 / 2.0);
+
+        let pointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions);
+        let pointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions);
+        let pointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions);
+        let pointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions);
+
+        if pointIsInTriangle(mousePoint, pointTL, pointTR, pointBL) {
+            return true;
+        }
+        else if pointIsInTriangle(mousePoint, pointTR, pointBL, pointBR) {
+            return true;
+        }
+
+        false
+    }
+}
+
+fn pointIsInTriangle (point: FPoint, pointA: FPoint, pointB: FPoint, pointC: FPoint) -> bool {
+    let triangleArea = areaTriangle(pointA, pointB, pointC);
+    let pTArea1 = areaTriangle(point, pointA, pointB);
+    let pTArea2 = areaTriangle(point, pointB, pointC);
+    let pTArea3 = areaTriangle(point, pointA, pointC);
+
+    triangleArea == pTArea1 + pTArea2 + pTArea3
+}
+
+fn areaTriangle (pointA: FPoint, pointB: FPoint, pointC: FPoint) -> f32 {
+    (pointA.x * (pointB.y - pointC.y) + pointB.x * (pointC.y - pointA.y) + pointC.x * (pointA.y-pointB.y)).abs()
 }
 
 fn findSubdivisionCount (planeDepth: f32, desiredDepth: f32, maxSubdivisions: usize) -> usize {
@@ -167,4 +259,38 @@ fn projectPoint (x: f32, y: f32, mut z: f32, window: (f32, f32)) -> FPoint {
     let sy = window.1 - FOCAL * y * invZ;
 
     FPoint { x: sx, y: sy }
+}
+
+fn renderCircle(renderer: &mut WindowCanvas, centerX: f32, centerY: f32, radius:f32, color: Color) {
+    renderer.set_draw_color(color);
+
+    let mut offsetx = 0.0;
+    let mut offsety = radius;
+    let mut d = radius - 1.0;
+    let status = 0.0;
+
+    while offsety >= offsetx {
+        renderer.draw_line(FPoint::new(centerX - offsety, centerY + offsetx), FPoint::new(centerX + offsety, centerY + offsetx)).unwrap();
+        renderer.draw_line(FPoint::new(centerX - offsetx, centerY + offsety), FPoint::new(centerX + offsetx, centerY + offsety)).unwrap();
+        renderer.draw_line(FPoint::new(centerX - offsetx, centerY - offsety), FPoint::new(centerX + offsetx, centerY - offsety)).unwrap();
+        renderer.draw_line(FPoint::new(centerX - offsety, centerY - offsetx), FPoint::new(centerX + offsety, centerY - offsetx)).unwrap();
+
+
+        if status < 0.0{
+            break;
+        }
+        if d >= offsetx*2.0 {
+            d -= offsetx*2.0 + 1.0;
+            offsetx += 1.0;
+        }
+        else if d > 2.0 * (radius - offsety) {
+            d += offsety*2.0 - 1.0;
+            offsety -= 1.0;
+        }
+        else {
+            d += 2.0*(offsety-offsetx-1.0);
+            offsety -= 1.0;
+            offsetx += 1.0;
+        }
+    }
 }
