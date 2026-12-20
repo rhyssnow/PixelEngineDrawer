@@ -1,4 +1,3 @@
-use std::time::Instant;
 use sdl3::EventPump;
 use sdl3::keyboard::{ Scancode};
 use sdl3::pixels::{Color, FColor};
@@ -89,9 +88,9 @@ impl renderObject {
         renderCircle(renderer, pointBL.x, pointBL.y, radius, color);
         renderCircle(renderer, pointBR.x, pointBR.y, radius, color);
     }
-    pub fn render(&mut self, camera: &camera, renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
+    pub fn render(&mut self, camera: &camera, renderer: &mut WindowCanvas, image: &Texture, window: &Window) -> (Vec<Vertex>, (Vec<u32>, Vec<(usize, f32)>)) {
         self.interpolateGeometry(camera);
-        self.subdivisionRender(renderer, image, window);
+        self.subdivisionRender(window, camera)
     }
     fn interpolateGeometry (&mut self, camera: &camera) {
         let cameraAngle: f32 = camera.angle;
@@ -126,15 +125,15 @@ impl renderObject {
 
         self.corners = threeDRect;
     }
-    fn subdivisionRender (&self,  renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
+    fn subdivisionRender (&self, window: &Window, camera: &camera) -> (Vec<Vertex>, (Vec<u32>, Vec<(usize, f32)>))  {
         let pointTL = self.corners[0].clone();
         let pointTR = self.corners[1].clone();
         let pointBL = self.corners[2].clone();
 
-        let time = Instant::now();
 
         let mut vertices: Vec<Vertex> = Vec::new();
         let mut indices: Vec<u32> = Vec::new();
+        let mut locationInfo: Vec<(usize, f32)> = Vec::new();
 
         let baseX = pointTL.x;
         let baseY = pointTL.y;
@@ -162,7 +161,6 @@ impl renderObject {
 
         let totalDepth = deepD - shallowD;
         let subdivisions = findSubdivisionCount(totalDepth, 5.0, 96);
-        println!("Subdivisions: {}", subdivisions);
 
         let mut windowDimensions = window.size_in_pixels();
         windowDimensions.0 /= 2;
@@ -184,9 +182,12 @@ impl renderObject {
             for column in 0..subdivisions +1 {
                 let texX = column as f32 * subdivisionMult;
 
-                let point = projectPoint(baseX + planeWidthH * texX + growthWRow, baseY + planeHeightH * texX + growthHRow, baseZ + planeDepthH * texX + growthDRow, windowDimensions);
+                let point3d = fpoint3d{x: baseX + planeWidthH * texX + growthWRow, y: baseY + planeHeightH * texX + growthHRow, z: baseZ + planeDepthH * texX + growthDRow};
+
+                let point = projectPoint(point3d.x, point3d.y, point3d.z, windowDimensions);
 
                 vertices.push(Vertex{position: point, color, tex_coord: FPoint{x: texX, y: texY}});
+                locationInfo.push((self.texPos, (point3d.z * camera.angle.to_radians().cos()) + (-point3d.y * camera.angle.to_radians().sin())));
 
                 let base = rowBase + column;
 
@@ -202,9 +203,7 @@ impl renderObject {
             }
         }
 
-        println!("render time: {:?}", time.elapsed());
-
-        renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
+        (vertices, (indices, locationInfo))
     }
     pub fn pressed (&self, mouseX: f32, mouseY: f32, window: &Window) -> bool {
         let mousePoint = Point::new(mouseX as i32, mouseY as i32);

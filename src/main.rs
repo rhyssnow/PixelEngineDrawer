@@ -3,11 +3,10 @@
 
 use std::time::Instant;
 use rfd::FileDialog;
-use sdl3::keyboard::{Keycode, Scancode};
-use sdl3::libc::time;
+use sdl3::keyboard::{ Scancode};
 use sdl3::mouse::MouseButton;
 use sdl3::pixels::Color;
-use sdl3::render::{ScaleMode, Texture, WindowCanvas};
+use sdl3::render::{ScaleMode, Texture, Vertex, WindowCanvas};
 use sdl3::surface::Surface;
 use sdl3::video::Window;
 use crate::perspective::{camera, fpoint3d, renderObject};
@@ -36,6 +35,8 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
 
     let mut renderObjects = Vec::new();
     renderObjects.push(renderObject::new(fpoint3d{x: 0.0, y: -0.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
+    renderObjects.push(renderObject::new(fpoint3d{x: 10.0, y: -50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
+    renderObjects.push(renderObject::new(fpoint3d{x: -10.0, y: 50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
 
     let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: 30.0};
 
@@ -108,7 +109,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
             }
             Event::MouseButtonDown { mouse_btn, .. } => {
                 if mouse_btn == MouseButton::Left {
-                    renderObjects.sort_by(|a, b| b.ballastPoint.z.partial_cmp(&a.ballastPoint.z).unwrap());
+                    renderObjects.sort_by(|a, b| ((a.ballastPoint.z * camera.angle.to_radians().cos()) + (-a.ballastPoint.y * camera.angle.to_radians().sin())).partial_cmp(&((b.ballastPoint.z * camera.angle.to_radians().cos()) + (-b.ballastPoint.y * camera.angle.to_radians().sin()))).unwrap());
                     let mut pressed = false;
 
                     for (i, renderObject) in renderObjects.iter().enumerate() {
@@ -130,9 +131,35 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 }
 
 
-fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, cameraPosition: &camera, activeObject: &Option<usize>) {
-    for renderObject in renderObjects.iter_mut() {
-        renderObject.render(cameraPosition, renderer, image, window)
+fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &camera, activeObject: &Option<usize>) {
+    let mut renderDivisions: Vec<(Vec<u32>, (usize, f32), usize)> = Vec::new();
+    let mut vertices = Vec::new();
+
+    for (i, renderObject) in renderObjects.iter_mut().enumerate() {
+        let mut result = renderObject.render(camera, renderer, image, window);
+
+        vertices.push(result.0);
+
+        let mut indiceCount = 0;
+        while indiceCount < result.1.0.len() {
+            let mut division = Vec::new();
+            let divisionCurrent = indiceCount / 6;
+            division.push(result.1.0[indiceCount]);
+            division.push(result.1.0[indiceCount + 1]);
+            division.push(result.1.0[indiceCount + 2]);
+            division.push(result.1.0[indiceCount + 3]);
+            division.push(result.1.0[indiceCount + 4]);
+            division.push(result.1.0[indiceCount + 5]);
+
+            renderDivisions.push((division, result.1.1[divisionCurrent], i));
+            indiceCount += 6;
+        }
+    }
+
+    renderDivisions.sort_by(|a, b| b.1.1.partial_cmp(&a.1.1).unwrap());
+
+    for division in renderDivisions.iter() {
+        renderer.render_geometry(&*vertices[division.2], Some(image), &division.0).unwrap();
     }
 
     match activeObject {
