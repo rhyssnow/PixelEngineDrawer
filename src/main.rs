@@ -34,11 +34,11 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     let h = image.height() as f32;
 
     let mut renderObjects = Vec::new();
-    renderObjects.push(renderObject::new(fpoint3d{x: 0.0, y: -0.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
-    renderObjects.push(renderObject::new(fpoint3d{x: 10.0, y: -50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
-    renderObjects.push(renderObject::new(fpoint3d{x: -10.0, y: 50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
+    renderObjects.push(renderObject::new(fpoint3d{x: 0.0, y: -50.0, z: 50.0}, (w, h), 0, 0.0, 0.0));
+    //renderObjects.push(renderObject::new(fpoint3d{x: 10.0, y: -50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
+    //renderObjects.push(renderObject::new(fpoint3d{x: -10.0, y: 50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
 
-    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: 30.0};
+    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -60.0};
 
     let mut activeObject: Option<usize> = None;
 
@@ -67,11 +67,9 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
     if activeObject.is_none() {
         if keyboardState.is_scancode_pressed(Scancode::W) {
             camera.position.z -= movement * scalingFactorD;
-            camera.position.y -= movement;
         }
         if keyboardState.is_scancode_pressed(Scancode::S) {
             camera.position.z += movement * scalingFactorD;
-            camera.position.y += movement;
         }
         if keyboardState.is_scancode_pressed(Scancode::D) {
             camera.position.x -= movement * (1.0 + scalingFactorD);
@@ -91,7 +89,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 
     match activeObject {
         Some(id) => {
-            renderObjects[*id].input(&mut eventPump, movement);
+            renderObjects[*id].input(&mut eventPump, movement, camera.angle);
         }
         None => {}
     }
@@ -113,7 +111,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
                     let mut pressed = false;
 
                     for (i, renderObject) in renderObjects.iter().enumerate() {
-                        if renderObject.pressed(mouseState.x(), mouseState.y(), window) {
+                        if renderObject.pressed(mouseState.x(), mouseState.y(), window, camera) {
                             pressed = true;
                             *activeObject = Some(i);
                             break;
@@ -133,12 +131,13 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 
 fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &camera, activeObject: &Option<usize>) {
     let mut renderDivisions: Vec<(Vec<u32>, (usize, f32), usize)> = Vec::new();
-    let mut vertices = Vec::new();
+    //let mut vertices = Vec::new();
 
     for (i, renderObject) in renderObjects.iter_mut().enumerate() {
         let mut result = renderObject.render(camera, renderer, image, window);
+        renderer.render_geometry(&result.0, Some(image), &*result.1.0).unwrap();
 
-        vertices.push(result.0);
+        /*vertices.push(result.0);
 
         let mut indiceCount = 0;
         while indiceCount < result.1.0.len() {
@@ -154,17 +153,19 @@ fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderO
             renderDivisions.push((division, result.1.1[divisionCurrent], i));
             indiceCount += 6;
         }
+
+         */
     }
 
     renderDivisions.sort_by(|a, b| b.1.1.partial_cmp(&a.1.1).unwrap());
 
     for division in renderDivisions.iter() {
-        renderer.render_geometry(&*vertices[division.2], Some(image), &division.0).unwrap();
+        //renderer.render_geometry(&*vertices[division.2], Some(image), &division.0).unwrap();
     }
 
     match activeObject {
         Some(id) => {
-            renderObjects[*id].activeRender(renderer, window);
+            renderObjects[*id].activeRender(renderer, window, camera);
         }
         None => {}
     }
