@@ -6,7 +6,7 @@ use sdl3::render::{Texture, Vertex};
 use sdl3::render::{FPoint, WindowCanvas};
 use sdl3::video::Window;
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct fpoint3d {
     pub(crate) x: f32,
     pub(crate) y: f32,
@@ -18,10 +18,11 @@ pub struct camera {
     pub angle: f32
 }
 
+#[derive(Copy, Clone)]
 pub struct renderObject {
     pub(crate) ballastPoint: fpoint3d,
     horizontalAngle: f32,
-    verticalAngle: f32,
+    pub(crate) verticalAngle: f32,
     imageDimensions: (f32, f32),
     texPos: usize,
     corners: [fpoint3d; 4],
@@ -93,9 +94,9 @@ impl renderObject {
         renderCircle(renderer, pointBL.x, pointBL.y, radius, color);
         renderCircle(renderer, pointBR.x, pointBR.y, radius, color);
     }
-    pub fn render(&mut self, camera: &camera, renderer: &mut WindowCanvas, image: &Texture, window: &Window) -> (Vec<Vertex>, (Vec<u32>, Vec<(usize, f32)>)) {
+    pub fn render(&mut self, camera: &camera, renderer: &mut WindowCanvas, image: &Texture, window: &Window) {
         self.interpolateGeometry(camera);
-        self.subdivisionRender(window, camera)
+        self.subdivisionRender(window, camera, renderer, image);
     }
     fn interpolateGeometry (&mut self, camera: &camera) {
         let cameraPos = camera.position.clone();
@@ -122,7 +123,7 @@ impl renderObject {
 
         self.corners = threeDRect;
     }
-    fn subdivisionRender (&self, window: &Window, camera: &camera) -> (Vec<Vertex>, (Vec<u32>, Vec<(usize, f32)>))  {
+    fn subdivisionRender (&self, window: &Window, camera: &camera, renderer: &mut WindowCanvas, image: &Texture)  {
         let pointTL = self.corners[0].clone();
         let pointTR = self.corners[1].clone();
         let pointBL = self.corners[2].clone();
@@ -203,7 +204,7 @@ impl renderObject {
             }
         }
 
-        (vertices, (indices, locationInfo))
+        renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
     }
     pub fn pressed (&self, mouseX: f32, mouseY: f32, window: &Window, camera: &camera) -> bool {
         let mousePoint = Point::new(mouseX as i32, mouseY as i32);

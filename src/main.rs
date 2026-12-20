@@ -6,16 +6,18 @@ use rfd::FileDialog;
 use sdl3::keyboard::{ Scancode};
 use sdl3::mouse::MouseButton;
 use sdl3::pixels::Color;
-use sdl3::render::{ScaleMode, Texture, Vertex, WindowCanvas};
+use sdl3::render::{ScaleMode, Texture, WindowCanvas};
 use sdl3::surface::Surface;
 use sdl3::video::Window;
 use crate::perspective::{camera, fpoint3d, renderObject};
+use crate::order::{sort};
 
 mod perspective;
+mod order;
 
 fn main() {
     let videoSubsystem = sdl3::init().unwrap().video().unwrap();
-    let window = videoSubsystem.window("PixelEngine Drawer", 1920, 1080).position_centered().opengl().build().unwrap();
+    let window = videoSubsystem.window("PixelEngine Drawer", 1920, 1080).position_centered().resizable().vulkan().build().unwrap();
     let mut renderer = sdl3::render::create_renderer(window.clone(), None).unwrap();
 
     let file = FileDialog::new().add_filter("rust", &["png"]).set_directory("~").pick_file();
@@ -35,8 +37,8 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
 
     let mut renderObjects = Vec::new();
     renderObjects.push(renderObject::new(fpoint3d{x: 0.0, y: -50.0, z: 50.0}, (w, h), 0, 0.0, 0.0));
-    //renderObjects.push(renderObject::new(fpoint3d{x: 10.0, y: -50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
-    //renderObjects.push(renderObject::new(fpoint3d{x: -10.0, y: 50.0, z: 5.0}, (w, h), 0, 20.0, 0.0));
+    renderObjects.push(renderObject::new(fpoint3d{x: 10.0, y: -50.0, z: 50.0}, (w, h), 0, 20.0, 0.0));
+    renderObjects.push(renderObject::new(fpoint3d{x: -10.0, y: -50.0, z: 50.0}, (w, h), 0, 20.0, 0.0));
 
     let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -60.0};
 
@@ -45,7 +47,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window, image: Texture) {
     let mut inputTime = Instant::now();
     while running {
         input(&mut running, &mut camera, &mut inputTime, &mut renderObjects, &mut activeObject, window);
-        render(&image, renderer, window, &mut renderObjects, &camera, &activeObject);
+        render(&image, renderer, window, &mut renderObjects, &camera, &mut activeObject);
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
 
@@ -107,10 +109,10 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
             }
             Event::MouseButtonDown { mouse_btn, .. } => {
                 if mouse_btn == MouseButton::Left {
-                    renderObjects.sort_by(|a, b| ((a.ballastPoint.z * camera.angle.to_radians().cos()) + (-a.ballastPoint.y * camera.angle.to_radians().sin())).partial_cmp(&((b.ballastPoint.z * camera.angle.to_radians().cos()) + (-b.ballastPoint.y * camera.angle.to_radians().sin()))).unwrap());
+                    sort(renderObjects, activeObject, camera);
                     let mut pressed = false;
 
-                    for (i, renderObject) in renderObjects.iter().enumerate() {
+                    for (i, renderObject) in renderObjects.iter_mut().enumerate(){
                         if renderObject.pressed(mouseState.x(), mouseState.y(), window, camera) {
                             pressed = true;
                             *activeObject = Some(i);
@@ -129,38 +131,11 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 }
 
 
-fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &camera, activeObject: &Option<usize>) {
-    let mut renderDivisions: Vec<(Vec<u32>, (usize, f32), usize)> = Vec::new();
-    //let mut vertices = Vec::new();
+fn render(image: &Texture, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &camera, activeObject:  &mut Option<usize>) {
+    sort(renderObjects, activeObject, camera);
 
-    for (i, renderObject) in renderObjects.iter_mut().enumerate() {
-        let mut result = renderObject.render(camera, renderer, image, window);
-        renderer.render_geometry(&result.0, Some(image), &*result.1.0).unwrap();
-
-        /*vertices.push(result.0);
-
-        let mut indiceCount = 0;
-        while indiceCount < result.1.0.len() {
-            let mut division = Vec::new();
-            let divisionCurrent = indiceCount / 6;
-            division.push(result.1.0[indiceCount]);
-            division.push(result.1.0[indiceCount + 1]);
-            division.push(result.1.0[indiceCount + 2]);
-            division.push(result.1.0[indiceCount + 3]);
-            division.push(result.1.0[indiceCount + 4]);
-            division.push(result.1.0[indiceCount + 5]);
-
-            renderDivisions.push((division, result.1.1[divisionCurrent], i));
-            indiceCount += 6;
-        }
-
-         */
-    }
-
-    renderDivisions.sort_by(|a, b| b.1.1.partial_cmp(&a.1.1).unwrap());
-
-    for division in renderDivisions.iter() {
-        //renderer.render_geometry(&*vertices[division.2], Some(image), &division.0).unwrap();
+    for renderObject in renderObjects.iter_mut() {
+        renderObject.render(camera, renderer, image, window);
     }
 
     match activeObject {
