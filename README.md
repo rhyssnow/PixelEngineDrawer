@@ -2,4 +2,4 @@ Currently all this project does is renders 2d images in a 3d environment, howeve
 
 To run it simply download the .zip file, unpack it, open the folder, and run the executable inside.
 
-<img width="1920" height="1080" alt="2026-12-13-222245_hyprshot" src="https://github.com/user-attachments/assets/0c6b93ac-9914-4833-bfca-47c834d5bcc4" />
+<img width="1920" height="1080" alt="2026-12-21-001236_hyprshot" src="https://github.com/user-attachments/assets/79e63972-7884-40f1-b53c-575e1037b75c" />
