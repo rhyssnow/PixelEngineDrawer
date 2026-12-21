@@ -2,7 +2,7 @@ Currently all this project does is renders 2d images in a 3d environment, howeve
 
 To run it simply download the .zip file, unpack it, open the folder, and run the executable inside.
 
---CONTROLS--
+--CONTROLS-- \n
 When not clicked on any object:
 W - move forward
 S - move back
