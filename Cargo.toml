@@ -4,5 +4,5 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-sdl3 = { version = "0.23.0", features = ["build-from-source", "unsafe_textures"] }
+sdl3 = { version = "0.23.0", features = ["build-from-source", "unsafe_textures", "ttf"] }
 rfd = "0.18.0"

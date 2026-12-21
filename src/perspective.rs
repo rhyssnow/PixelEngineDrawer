@@ -24,7 +24,7 @@ pub struct renderObject {
     horizontalAngle: f32,
     pub(crate) verticalAngle: f32,
     imageDimensions: (f32, f32),
-    texPos: usize,
+    pub(crate) texPos: usize,
     corners: [fpoint3d; 4],
 }
 const FOCAL: f32 = 320.0;
@@ -57,16 +57,16 @@ impl renderObject {
         }
 
         if keyboardState.is_scancode_pressed(Scancode::Up) {
-            self.verticalAngle -= movement;
+            self.verticalAngle -= movement / 2.0;
         }
         if keyboardState.is_scancode_pressed(Scancode::Down) {
-            self.verticalAngle += movement;
+            self.verticalAngle += movement / 2.0;
         }
         if keyboardState.is_scancode_pressed(Scancode::Left) {
-            self.horizontalAngle += movement;
+            self.horizontalAngle += movement / 2.0;
         }
         if keyboardState.is_scancode_pressed(Scancode::Right) {
-            self.horizontalAngle -= movement;
+            self.horizontalAngle -= movement / 2.0;
         }
     }
     pub fn activeRender (&self, renderer: &mut WindowCanvas, window: &Window, camera: &camera) {
