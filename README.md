@@ -2,4 +2,23 @@ Currently all this project does is renders 2d images in a 3d environment, howeve
 
 To run it simply download the .zip file, unpack it, open the folder, and run the executable inside.
 
+--CONTROLS--
+When not clicked on any object:
+W - move forward
+S - move back
+A - move left
+D - move right
+Shift - move down
+Space - move up
+
+When clicked on object:
+W - move object back
+S - move object forward
+A - move object left
+D - move object right
+Shift - move object down
+Space - move object up
+Up/Down arrow - rotate object vertically
+Left/Right arrow - rotate object horizontally
+
 <img width="1920" height="1080" alt="2026-12-21-001236_hyprshot" src="https://github.com/user-attachments/assets/79e63972-7884-40f1-b53c-575e1037b75c" />
