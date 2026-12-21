@@ -63,10 +63,10 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 
     if activeObject.is_none() {
         if keyboardState.is_scancode_pressed(Scancode::W) {
-            camera.position.z -= movement * scalingFactorD;
+            camera.position.z -= movement;
         }
         if keyboardState.is_scancode_pressed(Scancode::S) {
-            camera.position.z += movement * scalingFactorD;
+            camera.position.z += movement;
         }
         if keyboardState.is_scancode_pressed(Scancode::D) {
             camera.position.x -= movement * (1.0 + scalingFactorD);

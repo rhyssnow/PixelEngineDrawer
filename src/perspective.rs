@@ -105,14 +105,14 @@ impl renderObject {
         let z = self.ballastPoint.z;
         let x = self.ballastPoint.x;
 
+        println!("image: {:?}", self.imageDimensions);
+
         let height = self.imageDimensions.1 * self.verticalAngle.to_radians().sin();
         let heightOverhang = self.imageDimensions.1 * self.verticalAngle.to_radians().cos();
         let depth = heightOverhang * self.horizontalAngle.to_radians().cos();
         let widthOffset = heightOverhang * self.horizontalAngle.to_radians().sin();
         let width = self.imageDimensions.0 * self.horizontalAngle.to_radians().cos();
         let depthOffset = self.imageDimensions.0 * self.horizontalAngle.to_radians().sin();
-
-
 
         let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z + depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
         let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z - depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
