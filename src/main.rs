@@ -34,7 +34,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     let mut meshBox = meshBox::new(window);
     let mut pixelUI = pixelUI::new(&mut textureVec, renderer);
 
-    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -75.0};
+    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: 45.0};
 
     let mut activeObject: Option<usize> = None;
 
@@ -75,12 +75,12 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
             camera.position.x += movement * (1.0 + scalingFactorD);
         }
         if keyboardState.is_scancode_pressed(Scancode::Space) {
-            camera.position.y -= movement;
-            camera.position.z += movement * scalingFactorH;
+            camera.position.y -= movement * scalingFactorD;
+            //camera.position.z -= movement * scalingFactorH;
         }
         if keyboardState.is_scancode_pressed(Scancode::LShift) {
             camera.position.y += movement;
-            camera.position.z -= movement * scalingFactorH;
+            //camera.position.z -= movement * scalingFactorH;
         }
     }
 
@@ -131,7 +131,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &mut camera, activeObject:  &mut Option<usize>, pixelUI: &mut pixelUI, meshBox: &mut meshBox, backgroundObject: Option<renderObject>) {
     match backgroundObject{
         Some(mut object) => {
-            object.render(camera, renderer, &textureVec[object.texPos], window)
+            object.render(camera, renderer, &textureVec[object.texPos], window);
         }
         None => {}
     }

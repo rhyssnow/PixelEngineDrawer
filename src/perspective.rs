@@ -1,4 +1,3 @@
-use std::time::Instant;
 use sdl3::EventPump;
 use sdl3::keyboard::{ Scancode};
 use sdl3::pixels::{Color, FColor};
@@ -107,31 +106,39 @@ impl renderObject {
         let z = self.ballastPoint.z;
         let x = self.ballastPoint.x;
 
-        let height = self.imageDimensions.1 * self.verticalAngle.to_radians().sin();
-        let heightOverhang = self.imageDimensions.1 * self.verticalAngle.to_radians().cos();
+        let imageWidth = self.imageDimensions.0;
+        let imageHeight = self.imageDimensions.1;
+
+        let height = imageHeight * self.verticalAngle.to_radians().sin();
+        let heightOverhang = imageHeight * self.verticalAngle.to_radians().cos();
         let depth = heightOverhang * self.horizontalAngle.to_radians().cos();
         let widthOffset = heightOverhang * self.horizontalAngle.to_radians().sin();
-        let width = self.imageDimensions.0 * self.horizontalAngle.to_radians().cos();
-        let depthOffset = self.imageDimensions.0 * self.horizontalAngle.to_radians().sin();
+        let width = imageWidth * self.horizontalAngle.to_radians().cos();
+        let depthOffset = imageWidth * self.horizontalAngle.to_radians().sin();
 
-        let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z + depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
-        let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z - depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
-        let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0 + cameraPos.y, z: z + depthOffset / 2.0 - depth / 2.0 + cameraPos.z};
-        let pointBR = fpoint3d{x: x + width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0 + cameraPos.y, z: z - depthOffset / 2.0 - depth / 2.0 + cameraPos.z};
+        let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0, z: z + depthOffset / 2.0 + depth / 2.0};
+        let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0, z: z - depthOffset / 2.0 + depth / 2.0};
+        let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0, z: z + depthOffset / 2.0 - depth / 2.0};
+        let pointBR = fpoint3d{x: x + width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0, z: z - depthOffset / 2.0 - depth / 2.0};
 
         let mut threeDRect = [pointTL, pointTR, pointBL, pointBR];
 
         self.cornersGW = threeDRect;
 
-        let cameraSin = camera.angle.to_radians().sin();
-        let cameraCos = camera.angle.to_radians().cos();
-
         for i in 0..4 {
             let oz = threeDRect[i].z;
             let oy = threeDRect[i].y;
 
-            threeDRect[i].y = oy * cameraCos - oz * cameraSin;
-            threeDRect[i].z = oy * cameraSin + oz * cameraCos;
+            let yDif = y - oy;
+            let zDif = z - oz;
+
+            let worldSpaceAngle = yDif.atan2(zDif);
+            let hypotonuse = (zDif * zDif + yDif * yDif).sqrt();
+
+            let cameraSpaceAngle = worldSpaceAngle + camera.angle.to_radians();
+
+            threeDRect[i].y = hypotonuse * cameraSpaceAngle.sin() + cameraPos.y;
+            threeDRect[i].z = hypotonuse * cameraSpaceAngle.cos() + cameraPos.z;
         }
 
         self.corners = threeDRect;
@@ -186,7 +193,7 @@ impl renderObject {
         let mut growthWRow = 0.0;
         let mut growthHRow = 0.0;
         let mut growthDRow = 0.0;
-        
+
         for row in 0..subdivisions + 1 {
             let texY = row as f32 * subdivisionMult;
             let rowBase = row*(subdivisions + 1);
@@ -222,8 +229,6 @@ impl renderObject {
 
                     let point = projectPoint(x, y, z, windowDimensions, cameraCos, cameraSin);
                     vertices.push(Vertex { position: point, color, tex_coord: FPoint { x: texX, y: texY } });
-
-                   // continue;
                 }
                 else {
                     let point = projectPoint(point3d.x, point3d.y, point3d.z, windowDimensions, cameraCos, cameraSin);
@@ -249,8 +254,6 @@ impl renderObject {
         }
 
         renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
-
-        //println!("{:?}", time.elapsed());
     }
     pub fn pressed (&self, mouseX: f32, mouseY: f32, window: &Window, camera: &camera) -> bool {
         let mousePoint = Point::new(mouseX as i32, mouseY as i32);
