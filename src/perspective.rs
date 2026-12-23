@@ -116,29 +116,24 @@ impl renderObject {
         let width = imageWidth * self.horizontalAngle.to_radians().cos();
         let depthOffset = imageWidth * self.horizontalAngle.to_radians().sin();
 
-        let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0, z: z + depthOffset / 2.0 + depth / 2.0};
-        let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0, z: z - depthOffset / 2.0 + depth / 2.0};
-        let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0, z: z + depthOffset / 2.0 - depth / 2.0};
-        let pointBR = fpoint3d{x: x + width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0, z: z - depthOffset / 2.0 - depth / 2.0};
+        let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z + depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
+        let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z - depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
+        let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0 + cameraPos.y, z: z + depthOffset / 2.0 - depth / 2.0 + cameraPos.z};
+        let pointBR = fpoint3d{x: x + width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0 + cameraPos.y, z: z - depthOffset / 2.0 - depth / 2.0 + cameraPos.z};
 
         let mut threeDRect = [pointTL, pointTR, pointBL, pointBR];
 
         self.cornersGW = threeDRect;
 
+        let cameraCos = camera.angle.to_radians().cos();
+        let cameraSin = camera.angle.to_radians().sin();
+
         for i in 0..4 {
-            let oz = threeDRect[i].z;
+            let oz = -threeDRect[i].z;
             let oy = threeDRect[i].y;
 
-            let yDif = y - oy;
-            let zDif = z - oz;
-
-            let worldSpaceAngle = yDif.atan2(zDif);
-            let hypotonuse = (zDif * zDif + yDif * yDif).sqrt();
-
-            let cameraSpaceAngle = worldSpaceAngle + camera.angle.to_radians();
-
-            threeDRect[i].y = hypotonuse * cameraSpaceAngle.sin() + cameraPos.y;
-            threeDRect[i].z = hypotonuse * cameraSpaceAngle.cos() + cameraPos.z;
+            threeDRect[i].y = oy * cameraCos + oz * cameraSin;
+            threeDRect[i].z = oy * cameraSin - oz * cameraCos;
         }
 
         self.corners = threeDRect;
