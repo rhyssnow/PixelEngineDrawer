@@ -34,14 +34,14 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     let mut meshBox = meshBox::new(window);
     let mut pixelUI = pixelUI::new(&mut textureVec, renderer);
 
-    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -60.0};
+    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -75.0};
 
     let mut activeObject: Option<usize> = None;
 
     let mut inputTime = Instant::now();
     while running {
         input(&mut running, &mut camera, &mut inputTime, &mut renderObjects, &mut activeObject, window, &mut pixelUI, &mut meshBox);
-        render(&mut textureVec, renderer, window, &mut renderObjects, &camera, &mut activeObject, &mut pixelUI, &mut meshBox, backgroundObject);
+        render(&mut textureVec, renderer, window, &mut renderObjects, &mut camera, &mut activeObject, &mut pixelUI, &mut meshBox, backgroundObject);
         update(&mut pixelUI, &mut textureVec, renderer, &mut backgroundObject, &mut renderObjects);
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
@@ -128,7 +128,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 }
 
 
-fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &camera, activeObject:  &mut Option<usize>, pixelUI: &mut pixelUI, meshBox: &mut meshBox, backgroundObject: Option<renderObject>) {
+fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &mut camera, activeObject:  &mut Option<usize>, pixelUI: &mut pixelUI, meshBox: &mut meshBox, backgroundObject: Option<renderObject>) {
     match backgroundObject{
         Some(mut object) => {
             object.render(camera, renderer, &textureVec[object.texPos], window)
