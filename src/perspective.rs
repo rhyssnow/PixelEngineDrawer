@@ -126,14 +126,14 @@ impl renderObject {
         self.cornersGW = threeDRect;
 
         for i in 0..4 {
-            let oz = -threeDRect[i].z - camera.position.z;
-            let oy = threeDRect[i].y - camera.position.y;
+            let oz = -threeDRect[i].z - cameraPos.z;
+            let oy = threeDRect[i].y - cameraPos.y;
 
             let hypotenuse = (oy * oy + oz * oz).sqrt();
             let angle = oy.atan2(oz) + camera.angle.to_radians();
 
-            threeDRect[i].y = hypotenuse * angle.sin() + camera.position.y;
-            threeDRect[i].z = hypotenuse * angle.cos() + camera.position.z;
+            threeDRect[i].y = hypotenuse * angle.sin() + cameraPos.y;
+            threeDRect[i].z = hypotenuse * angle.cos() + cameraPos.z;
             threeDRect[i].x += camera.position.x;
         }
 

@@ -58,8 +58,8 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
     let movement = time.elapsed().as_secs_f32() * 300.0;
     *time = Instant::now();
 
-    let scalingFactorD = camera.angle.to_radians().cos();
-    let scalingFactorH = camera.angle.to_radians().sin();
+    let cameraCos = camera.angle.to_radians().cos();
+    let cameraSin = camera.angle.to_radians().sin();
 
     if activeObject.is_none() {
         if keyboardState.is_scancode_pressed(Scancode::W) {
@@ -69,24 +69,22 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
             camera.position.z += movement;
         }
         if keyboardState.is_scancode_pressed(Scancode::D) {
-            camera.position.x -= movement * (1.0 + scalingFactorD);
+            camera.position.x -= movement * 1.5;
         }
         if keyboardState.is_scancode_pressed(Scancode::A) {
-            camera.position.x += movement * (1.0 + scalingFactorD);
+            camera.position.x += movement * 1.5;
         }
         if keyboardState.is_scancode_pressed(Scancode::Space) {
             camera.position.y -= movement;
-            camera.position.z += movement * scalingFactorH;
         }
         if keyboardState.is_scancode_pressed(Scancode::LShift) {
             camera.position.y += movement;
-            camera.position.z -= movement * scalingFactorH;
         }
         if keyboardState.is_scancode_pressed(Scancode::Up) {
-            camera.angle += movement / 4.0;
+            camera.angle -= movement / 4.0;
         }
         if keyboardState.is_scancode_pressed(Scancode::Down) {
-            camera.angle -= movement / 4.0;
+            camera.angle += movement / 4.0;
         }
     }
 
