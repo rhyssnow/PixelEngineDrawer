@@ -116,24 +116,25 @@ impl renderObject {
         let width = imageWidth * self.horizontalAngle.to_radians().cos();
         let depthOffset = imageWidth * self.horizontalAngle.to_radians().sin();
 
-        let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z + depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
-        let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0 + cameraPos.x, y: y + height / 2.0 + cameraPos.y, z: z - depthOffset / 2.0 + depth / 2.0 + cameraPos.z};
-        let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0 + cameraPos.y, z: z + depthOffset / 2.0 - depth / 2.0 + cameraPos.z};
-        let pointBR = fpoint3d{x: x + width / 2.0 - widthOffset / 2.0 + cameraPos.x, y: y - height / 2.0 + cameraPos.y, z: z - depthOffset / 2.0 - depth / 2.0 + cameraPos.z};
+        let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0, y: y + height / 2.0, z: z + depthOffset / 2.0 + depth / 2.0};
+        let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0, y: y + height / 2.0, z: z - depthOffset / 2.0 + depth / 2.0};
+        let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0, y: y - height / 2.0, z: z + depthOffset / 2.0 - depth / 2.0};
+        let pointBR = fpoint3d{x: x + width / 2.0 - widthOffset / 2.0, y: y - height / 2.0, z: z - depthOffset / 2.0 - depth / 2.0};
 
         let mut threeDRect = [pointTL, pointTR, pointBL, pointBR];
 
         self.cornersGW = threeDRect;
 
-        let cameraCos = camera.angle.to_radians().cos();
-        let cameraSin = camera.angle.to_radians().sin();
-
         for i in 0..4 {
-            let oz = -threeDRect[i].z;
-            let oy = threeDRect[i].y;
+            let oz = -threeDRect[i].z - camera.position.z;
+            let oy = threeDRect[i].y - camera.position.y;
 
-            threeDRect[i].y = oy * cameraCos + oz * cameraSin;
-            threeDRect[i].z = oy * cameraSin - oz * cameraCos;
+            let hypotenuse = (oy * oy + oz * oz).sqrt();
+            let angle = oy.atan2(oz) + camera.angle.to_radians();
+
+            threeDRect[i].y = hypotenuse * angle.sin() + camera.position.y;
+            threeDRect[i].z = hypotenuse * angle.cos() + camera.position.z;
+            threeDRect[i].x += camera.position.x;
         }
 
         self.corners = threeDRect;
@@ -185,6 +186,9 @@ impl renderObject {
         let planeHeightGrowthV = (pointBL.y - pointTL.y) / subdivisions as f32;
         let planeDepthGrowthV = (pointBL.z - pointTL.z) / subdivisions as f32;
 
+        println!("height: {}", pointBL.y - pointTL.y);
+        println!("depth: {}", pointBL.z - pointTL.z);
+
         let mut growthWRow = 0.0;
         let mut growthHRow = 0.0;
         let mut growthDRow = 0.0;
@@ -213,7 +217,7 @@ impl renderObject {
 
                     let mut y = point3d.y;
                     let mut x = point3d.x;
-                    if self.verticalAngle.to_radians().sin() > (camera.angle+ 90.0).to_radians().sin() {
+                    if self.verticalAngle.to_radians().sin() < (camera.angle+ 90.0).to_radians().sin() {
                         y += (pointBL.y - pointTL.y) * zPer;
                         x -= (pointBL.x - pointTL.x) * zPer;
                     }

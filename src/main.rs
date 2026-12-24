@@ -34,7 +34,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     let mut meshBox = meshBox::new(window);
     let mut pixelUI = pixelUI::new(&mut textureVec, renderer);
 
-    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -75.0};
+    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -90.0};
 
     let mut activeObject: Option<usize> = None;
 
@@ -81,6 +81,12 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
         if keyboardState.is_scancode_pressed(Scancode::LShift) {
             camera.position.y += movement;
             camera.position.z -= movement * scalingFactorH;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Up) {
+            camera.angle += movement / 4.0;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Down) {
+            camera.angle -= movement / 4.0;
         }
     }
 
@@ -155,4 +161,3 @@ fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &W
 fn update (pixelUI: &mut pixelUI, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, backgroundObject: &mut Option<renderObject>, renderObjects: &mut Vec<renderObject>) {
     pixelUI.update(textureVec, renderer, backgroundObject, renderObjects);
 }
-

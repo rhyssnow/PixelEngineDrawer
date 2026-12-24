@@ -160,7 +160,7 @@ impl addButton {
                     let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
                     texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
 
-                    renderObjects.push(renderObject::new(fpoint3d { x: 0.0, y: -60.0 + texture.height() as f32 / 2.9057187017, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, 45.0));
+                    renderObjects.push(renderObject::new(fpoint3d { x: 0.0, y: -60.0 + texture.height() as f32 / 2.9057187017, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, -45.0));
 
                     textureVec.push(texture);
                 }
