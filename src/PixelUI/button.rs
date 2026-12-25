@@ -6,6 +6,8 @@ use sdl3::surface::Surface;
 use sdl3::ttf::Font;
 use crate::perspective::{fpoint3d, renderObject};
 use crate::PixelUI::meshBox;
+use crate::parse::{parseFromJson, parseIntoJson};
+
 #[derive(Clone)]
 pub(crate) struct button {
     pub active: bool,
@@ -176,6 +178,53 @@ impl addButton {
     }
 }
 
+pub struct openButton {
+    button: button,
+}
+
+impl buttonTrait for openButton {
+    fn asButton(&mut self) -> &mut button {&mut self.button}
+}
+
+impl openButton {
+    pub fn new ( x: f32, y: f32, width: f32, height: f32, texturePos: usize, text: String, renderer: &WindowCanvas, textureVec: &mut Vec<Texture>, font: &Font) -> openButton{ openButton{button: button::new(x, y, width, height, texturePos, textureVec, text, renderer, font)} }
+    pub fn update (&mut self, renderObjects: &mut Vec<renderObject>, backgroundObject: &mut Option<renderObject>, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas) {
+        if self.button.pressed {
+            let file = FileDialog::new().add_filter("rust", &["json"]).pick_file();
+            match file {
+                Some(file) => {
+                    let result = parseFromJson(file.into_string().unwrap(), textureVec, renderer);
+                    *renderObjects = result.0;
+                    *backgroundObject = result.1;
+                }
+                None => {}
+            }
+        }
+    }
+}
+
+pub struct saveButton {
+    button: button,
+}
+
+impl buttonTrait for saveButton {
+    fn asButton(&mut self) -> &mut button {&mut self.button}
+}
+
+impl saveButton {
+    pub fn new ( x: f32, y: f32, width: f32, height: f32, texturePos: usize, text: String, renderer: &WindowCanvas, textureVec: &mut Vec<Texture>, font: &Font) -> saveButton{ saveButton{button: button::new(x, y, width, height, texturePos, textureVec, text, renderer, font)} }
+    pub fn update (&mut self, renderObjects: &mut Vec<renderObject>, backgroundObject: &mut Option<renderObject>, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas) {
+        if self.button.pressed {
+            let file = FileDialog::new().pick_folder();
+            match file {
+                Some(file) => {
+                    parseIntoJson(backgroundObject, renderObjects, file.into_string().unwrap());
+                }
+                None => {}
+            }
+        }
+    }
+}
 
 
 fn frectContains (pointX: f32, pointY: f32, rect: FRect) -> bool{

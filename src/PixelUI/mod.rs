@@ -3,7 +3,7 @@ use sdl3::EventPump;
 use sdl3::render::{ Texture, WindowCanvas};
 use sdl3::video::Window;
 use crate::perspective::renderObject;
-use crate::PixelUI::button::{addButton, backgroundButton, buttonTrait};
+use crate::PixelUI::button::{addButton, backgroundButton, buttonTrait, openButton, saveButton};
 
 mod button;
 
@@ -32,6 +32,8 @@ pub struct pixelUI {
     pub start: bool,
     backgroundButton: backgroundButton,
     addButton: addButton,
+    openButton: openButton,
+    saveButton: saveButton,
 }
 
 impl pixelUI {
@@ -44,7 +46,9 @@ impl pixelUI {
             scene: "home".to_string(),
             start: false,
             backgroundButton: backgroundButton::new(25.0, 25.0, 350.0, 70.0, textureVec.len(), "Background".to_string(), renderer, textureVec, &font),
-            addButton: addButton::new(400.0, 25.0, 150.0, 70.0, textureVec.len(), "Add".to_string(), renderer, textureVec, &font)
+            addButton: addButton::new(400.0, 25.0, 150.0, 70.0, textureVec.len(), "Add".to_string(), renderer, textureVec, &font),
+            openButton: openButton::new(575.0, 25.0, 200.0, 70.0, textureVec.len(), "Open".to_string(), renderer, textureVec, &font),
+            saveButton: saveButton::new(800.0, 25.0, 200.0, 70.0, textureVec.len(), "Save".to_string(), renderer, textureVec, &font),
         }
     }
 
@@ -52,6 +56,8 @@ impl pixelUI {
         //input goes here
         self.backgroundButton.asButton().input(eventPump, meshBox, mousePressed);
         self.addButton.asButton().input(eventPump, meshBox, mousePressed);
+        self.openButton.asButton().input(eventPump, meshBox, mousePressed);
+
     }
 
     pub fn update (&mut self, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, backgroundObject: &mut Option<renderObject>, renderObjects: &mut Vec<renderObject>) {
@@ -61,6 +67,7 @@ impl pixelUI {
         //update goes here
         self.backgroundButton.update(backgroundObject, textureVec, renderer);
         self.addButton.update(renderObjects, textureVec, renderer);
+        self.openButton.update(renderObjects, backgroundObject, textureVec, renderer);
     }
 
     pub fn render (&mut self, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, meshBox: &mut meshBox) {
@@ -69,5 +76,6 @@ impl pixelUI {
         //render goes here
         self.backgroundButton.asButton().render(renderer, textureVec, meshBox);
         self.addButton.asButton().render(renderer, textureVec, meshBox);
+        self.openButton.asButton().render(renderer, textureVec, meshBox);
     }
 }

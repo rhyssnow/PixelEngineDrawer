@@ -1,11 +1,12 @@
 use std::fs;
 use std::fs::File;
 use std::io::Write;
-use sdl3::render::Texture;
+use sdl3::render::{Texture, WindowCanvas};
+use sdl3::surface::Surface;
 use serde_json::{Value, json};
 use crate::perspective::{fpoint3d, renderObject};
 
-fn parseIntoJson (backgroundObject: &Option<renderObject>, renderObjects: & Vec<renderObject>, path: String) {
+pub fn parseIntoJson (backgroundObject: &Option<renderObject>, renderObjects: & Vec<renderObject>, path: String) {
     let mut objects: Vec<Value> = Vec::new();
 
     for object in renderObjects {
@@ -36,13 +37,17 @@ fn parseIntoJson (backgroundObject: &Option<renderObject>, renderObjects: & Vec<
     file.write_all(serde_json::to_string(&data).unwrap().as_bytes()).unwrap();
 }
 
-fn parseFromJson (path: String, textureVec: &mut Vec<Texture>) -> (Vec<renderObject>, Option<renderObject>)  {
+pub fn parseFromJson (path: String, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas) -> (Vec<renderObject>, Option<renderObject>)  {
     let mut renderObjects = Vec::new();
 
     let content  = fs::read_to_string(path).unwrap();
     let data: Value = serde_json::from_str(&content).unwrap();
 
     for object in data["objects"].as_array().unwrap() {
+        let surface = Surface::load_png(&object["path"].as_str().unwrap()).unwrap();
+        let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
+        texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
+
         renderObjects.push(renderObject::new(
             fpoint3d{x: object["ballastPoint"][0].as_f64().unwrap() as f32, y: object["ballastPoint"][1].as_f64().unwrap() as f32, z: object["ballastPoint"][2].as_f64().unwrap() as f32 },
             (object["imageDimensions"][0].as_f64().unwrap() as f32, object["imageDimensions"][1].as_f64().unwrap() as f32),
@@ -50,15 +55,22 @@ fn parseFromJson (path: String, textureVec: &mut Vec<Texture>) -> (Vec<renderObj
             object["verticalAngle"].as_f64().unwrap() as f32,
             object["horizontalAngle"].as_f64().unwrap() as f32,
             object["path"].as_str().unwrap().to_string(),
-        ))
+        ));
+
+        textureVec.push(texture);
     }
 
     let backgroundObject = match data.get("background") {
         Some(object) => {
+            let surface = Surface::load_png(&object["path"].as_str().unwrap()).unwrap();
+            let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
+            texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
+            textureVec.push(texture);
+
             Some(renderObject::new(
                 fpoint3d{x: 0.0, y: 0.0, z: -60.0},
                 (object["imageDimensions"][0].as_f64().unwrap() as f32, object["imageDimensions"][1].as_f64().unwrap() as f32),
-                textureVec.len(),
+                textureVec.len() - 1,
                 0.0,
                 0.0,
                 object["path"].as_str().unwrap().to_string(),
