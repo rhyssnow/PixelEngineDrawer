@@ -57,7 +57,7 @@ impl pixelUI {
         self.backgroundButton.asButton().input(eventPump, meshBox, mousePressed);
         self.addButton.asButton().input(eventPump, meshBox, mousePressed);
         self.openButton.asButton().input(eventPump, meshBox, mousePressed);
-
+        self.saveButton.asButton().input(eventPump, meshBox, mousePressed);
     }
 
     pub fn update (&mut self, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, backgroundObject: &mut Option<renderObject>, renderObjects: &mut Vec<renderObject>) {
@@ -68,6 +68,7 @@ impl pixelUI {
         self.backgroundButton.update(backgroundObject, textureVec, renderer);
         self.addButton.update(renderObjects, textureVec, renderer);
         self.openButton.update(renderObjects, backgroundObject, textureVec, renderer);
+        self.saveButton.update(renderObjects, backgroundObject, textureVec, renderer);
     }
 
     pub fn render (&mut self, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, meshBox: &mut meshBox) {
@@ -77,5 +78,6 @@ impl pixelUI {
         self.backgroundButton.asButton().render(renderer, textureVec, meshBox);
         self.addButton.asButton().render(renderer, textureVec, meshBox);
         self.openButton.asButton().render(renderer, textureVec, meshBox);
+        self.saveButton.asButton().render(renderer, textureVec, meshBox);
     }
 }

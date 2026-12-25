@@ -1,6 +1,7 @@
 use std::fs;
 use std::fs::File;
 use std::io::Write;
+use std::path::PathBuf;
 use sdl3::render::{Texture, WindowCanvas};
 use sdl3::surface::Surface;
 use serde_json::{Value, json};
@@ -37,8 +38,9 @@ pub fn parseIntoJson (backgroundObject: &Option<renderObject>, renderObjects: & 
     file.write_all(serde_json::to_string(&data).unwrap().as_bytes()).unwrap();
 }
 
-pub fn parseFromJson (path: String, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas) -> (Vec<renderObject>, Option<renderObject>)  {
+pub fn parseFromJson (path: PathBuf, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas) -> (Vec<renderObject>, Option<renderObject>)  {
     let mut renderObjects = Vec::new();
+    std::env::set_current_dir(path.parent().unwrap()).unwrap();
 
     let content  = fs::read_to_string(path).unwrap();
     let data: Value = serde_json::from_str(&content).unwrap();
@@ -49,7 +51,7 @@ pub fn parseFromJson (path: String, textureVec: &mut Vec<Texture>, renderer: &mu
         texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
 
         renderObjects.push(renderObject::new(
-            fpoint3d{x: object["ballastPoint"][0].as_f64().unwrap() as f32, y: object["ballastPoint"][1].as_f64().unwrap() as f32, z: object["ballastPoint"][2].as_f64().unwrap() as f32 },
+            fpoint3d{x: object["ballastPoint"]["x"].as_f64().unwrap() as f32, y: object["ballastPoint"]["y"].as_f64().unwrap() as f32, z: object["ballastPoint"]["z"].as_f64().unwrap() as f32 },
             (object["imageDimensions"][0].as_f64().unwrap() as f32, object["imageDimensions"][1].as_f64().unwrap() as f32),
             textureVec.len(),
             object["verticalAngle"].as_f64().unwrap() as f32,

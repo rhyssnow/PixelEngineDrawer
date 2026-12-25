@@ -193,7 +193,7 @@ impl openButton {
             let file = FileDialog::new().add_filter("rust", &["json"]).pick_file();
             match file {
                 Some(file) => {
-                    let result = parseFromJson(file.into_string().unwrap(), textureVec, renderer);
+                    let result = parseFromJson(file, textureVec, renderer);
                     *renderObjects = result.0;
                     *backgroundObject = result.1;
                 }
