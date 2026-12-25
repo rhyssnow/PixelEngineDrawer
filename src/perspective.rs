@@ -8,7 +8,7 @@ use sdl3::render::{FPoint, WindowCanvas};
 use sdl3::video::Window;
 use serde::Serialize;
 
-#[derive(Clone, Copy, Serialize)]
+#[derive(Clone, Copy, Serialize, Debug)]
 pub struct fpoint3d {
     pub(crate) x: f32,
     pub(crate) y: f32,
@@ -53,11 +53,11 @@ impl renderObject {
         }
         if keyboardState.is_scancode_pressed(Scancode::LShift) {
             self.ballastPoint.y -= movement;
-            self.ballastPoint.z += movement * cameraAngle.to_radians().sin();
+            //self.ballastPoint.z += movement * cameraAngle.to_radians().sin();
         }
         if keyboardState.is_scancode_pressed(Scancode::Space) {
             self.ballastPoint.y += movement;
-            self.ballastPoint.z -= movement * cameraAngle.to_radians().sin();
+            //self.ballastPoint.z -= movement * cameraAngle.to_radians().sin();
         }
 
         if keyboardState.is_scancode_pressed(Scancode::Up) {
@@ -116,6 +116,8 @@ impl renderObject {
         let width = imageWidth * self.horizontalAngle.to_radians().cos();
         let depthOffset = imageWidth * self.horizontalAngle.to_radians().sin();
 
+
+
         let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0, y: y + height / 2.0, z: z + depthOffset / 2.0 + depth / 2.0};
         let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0, y: y + height / 2.0, z: z - depthOffset / 2.0 + depth / 2.0};
         let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0, y: y - height / 2.0, z: z + depthOffset / 2.0 - depth / 2.0};
@@ -126,15 +128,16 @@ impl renderObject {
         self.cornersGW = threeDRect;
 
         for i in 0..4 {
-            let oz = -threeDRect[i].z - cameraPos.z;
-            let oy = threeDRect[i].y - cameraPos.y;
+            let oz = threeDRect[i].z + cameraPos.z;
+            let oy = threeDRect[i].y + cameraPos.y;
 
             let hypotenuse = (oy * oy + oz * oz).sqrt();
             let angle = oy.atan2(oz) + camera.angle.to_radians();
 
-            threeDRect[i].y = hypotenuse * angle.sin() + cameraPos.y;
-            threeDRect[i].z = hypotenuse * angle.cos() + cameraPos.z;
-            threeDRect[i].x += camera.position.x;
+            threeDRect[i].y = hypotenuse * angle.sin();
+            threeDRect[i].z = hypotenuse * angle.cos();
+
+            threeDRect[i].x += cameraPos.x;
         }
 
         self.corners = threeDRect;
@@ -168,6 +171,9 @@ impl renderObject {
             }
         }
 
+        println!("pointTl: {:?}", pointTL);
+        println!("pointBL: {:?}", pointBL);
+
         let totalDepth = deepD - shallowD;
         let subdivisions = findSubdivisionCount(totalDepth, 5.0, 64);
 
@@ -199,6 +205,10 @@ impl renderObject {
                 let texX = column as f32 * subdivisionMult;
 
                 let point3d = fpoint3d{x: baseX + growthWCol + growthWRow, y: baseY + growthHCol + growthHRow, z: baseZ + growthDCol + growthDRow};
+
+                if column == 0 && (row == 0 || row == subdivisions) {
+                    println!("point {}: {:?}", row, point3d)
+                }
 
                 growthWCol += planeWidthGrowthH;
                 growthHCol += planeHeightGrowthH;
@@ -298,7 +308,7 @@ fn findSubdivisionCount (planeDepth: f32, desiredDepth: f32, maxSubdivisions: us
 }
 
 fn projectPoint (x: f32, y: f32, z: f32, window: (f32, f32)) -> FPoint{
-    let invZ = 1.0 / z;
+    let invZ = 1.0 / (z*0.5);
 
     let sx = window.0 + FOCAL * x * invZ;
     let sy = window.1 - FOCAL * y * invZ;
