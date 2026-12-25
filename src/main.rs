@@ -1,7 +1,6 @@
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 
-use std::path::Path;
 use std::time::Instant;
 use sdl3::keyboard::{ Scancode};
 use sdl3::mouse::MouseButton;
@@ -15,6 +14,7 @@ use crate::PixelUI::{pixelUI, meshBox};
 mod perspective;
 mod order;
 mod PixelUI;
+mod parse;
 
 fn main() {
     let videoSubsystem = sdl3::init().unwrap().video().unwrap();
@@ -41,7 +41,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     let mut inputTime = Instant::now();
     while running {
         input(&mut running, &mut camera, &mut inputTime, &mut renderObjects, &mut activeObject, window, &mut pixelUI, &mut meshBox);
-        render(&mut textureVec, renderer, window, &mut renderObjects, &mut camera, &mut activeObject, &mut pixelUI, &mut meshBox, backgroundObject);
+        render(&mut textureVec, renderer, window, &mut renderObjects, &mut camera, &mut activeObject, &mut pixelUI, &mut meshBox, &mut backgroundObject);
         update(&mut pixelUI, &mut textureVec, renderer, &mut backgroundObject, &mut renderObjects);
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
@@ -132,9 +132,9 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 }
 
 
-fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &mut camera, activeObject:  &mut Option<usize>, pixelUI: &mut pixelUI, meshBox: &mut meshBox, backgroundObject: Option<renderObject>) {
+fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &mut camera, activeObject:  &mut Option<usize>, pixelUI: &mut pixelUI, meshBox: &mut meshBox, backgroundObject: &mut Option<renderObject>) {
     match backgroundObject{
-        Some(mut object) => {
+        Some(object) => {
             object.render(camera, renderer, &textureVec[object.texPos], window);
         }
         None => {}

@@ -119,17 +119,23 @@ impl backgroundButton {
                 Some(file) => {
                     match backgroundObject {
                         Some(object) => {
-                            let surface = Surface::load_png(file).unwrap();
+                            let surface = Surface::load_png(&file).unwrap();
                             let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
                             texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
+                            
+                            object.imageDimensions.0 = texture.width() as f32;
+                            object.imageDimensions.1 = texture.height() as f32;
+                            object.path = file.display().to_string();
+                            
                             textureVec[object.texPos] = texture;
+                            
                         }
                         None => {
-                            let surface = Surface::load_png(file).unwrap();
+                            let surface = Surface::load_png(&file).unwrap();
                             let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
                             texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
 
-                            *backgroundObject = Some(renderObject::new(fpoint3d { x: 0.0, y: -60.0, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, 0.0));
+                            *backgroundObject = Some(renderObject::new(fpoint3d { x: 0.0, y: -60.0, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, 0.0, file.to_path_buf().file_name().unwrap().to_str().unwrap().to_string()));
 
                             textureVec.push(texture);
                         }
@@ -156,11 +162,11 @@ impl addButton {
             let file = FileDialog::new().add_filter("rust", &["png"]).set_directory("~").pick_file();
             match file {
                 Some(file) => {
-                    let surface = Surface::load_png(file).unwrap();
+                    let surface = Surface::load_png(&file).unwrap();
                     let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
                     texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
 
-                    renderObjects.push(renderObject::new(fpoint3d { x: 0.0, y: -60.0 + texture.height() as f32 / 2.9057187017, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, -45.0));
+                    renderObjects.push(renderObject::new(fpoint3d { x: 0.0, y: -60.0 - texture.height() as f32 / 2.9057187017, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, -45.0, file.to_path_buf().file_name().unwrap().to_str().unwrap().to_string()));
 
                     textureVec.push(texture);
                 }

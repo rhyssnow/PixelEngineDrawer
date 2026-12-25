@@ -28,7 +28,7 @@ fn presort (renderObjects: &mut Vec<renderObject>, camera: &camera, activeObject
                 updated = true;
             }
         }
-        result.push(renderObjects[pos.1]);
+        result.push(renderObjects[pos.1].clone());
     }
 
     *renderObjects = result;
@@ -101,7 +101,7 @@ fn mainSort (renderObjects: &mut Vec<renderObject>, relationships: Vec<(usize, u
                 updated = true;
             }
         }
-        result.push(renderObjects[pos]);
+        result.push(renderObjects[pos].clone());
     }
 
     *renderObjects = result;

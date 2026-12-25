@@ -5,8 +5,9 @@ use sdl3::rect::Point;
 use sdl3::render::{Texture, Vertex};
 use sdl3::render::{FPoint, WindowCanvas};
 use sdl3::video::Window;
+use serde::Serialize;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Serialize)]
 pub struct fpoint3d {
     pub(crate) x: f32,
     pub(crate) y: f32,
@@ -18,20 +19,21 @@ pub struct camera {
     pub angle: f32
 }
 
-#[derive(Copy, Clone)]
+#[derive(Clone)]
 pub struct renderObject {
     pub(crate) ballastPoint: fpoint3d,
-    horizontalAngle: f32,
+    pub(crate) horizontalAngle: f32,
     pub(crate) verticalAngle: f32,
-    imageDimensions: (f32, f32),
+    pub(crate) imageDimensions: (f32, f32),
     pub(crate) texPos: usize,
     cornersGW: [fpoint3d; 4],
     corners: [fpoint3d; 4],
+    pub(crate) path: String,
 }
 const FOCAL: f32 = 320.0;
 
 impl renderObject {
-    pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}], cornersGW: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}]}}
+    pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32, path: String) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}], cornersGW: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}], path}}
 
     pub fn input(&mut self, events: &mut EventPump, movement: f32, cameraAngle: f32) {
         let keyboardState = events.keyboard_state();
@@ -100,7 +102,7 @@ impl renderObject {
         self.subdivisionRender(window, camera, renderer, image);
     }
     fn interpolateGeometry (&mut self, camera: &camera) {
-        let cameraPos = camera.position.clone();
+        let cameraPos = camera.position;
 
         let y = self.ballastPoint.y;
         let z = self.ballastPoint.z;
@@ -185,9 +187,6 @@ impl renderObject {
         let planeWidthGrowthV = (pointBL.x - pointTL.x) / subdivisions as f32;
         let planeHeightGrowthV = (pointBL.y - pointTL.y) / subdivisions as f32;
         let planeDepthGrowthV = (pointBL.z - pointTL.z) / subdivisions as f32;
-
-        println!("height: {}", pointBL.y - pointTL.y);
-        println!("depth: {}", pointBL.z - pointTL.z);
 
         let mut growthWRow = 0.0;
         let mut growthHRow = 0.0;
