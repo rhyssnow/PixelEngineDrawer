@@ -57,10 +57,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
     let keyboardState = eventPump.keyboard_state();
     let movement = time.elapsed().as_secs_f32() * 300.0;
     *time = Instant::now();
-
-    let cameraCos = camera.angle.to_radians().cos();
-    let cameraSin = camera.angle.to_radians().sin();
-
+    
     if activeObject.is_none() {
         if keyboardState.is_scancode_pressed(Scancode::W) {
             camera.position.z -= movement;
@@ -112,7 +109,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
                     let mut pressed = false;
 
                     for (i, renderObject) in renderObjects.iter_mut().enumerate().rev(){
-                        if renderObject.pressed(mouseState.x(), mouseState.y(), window, camera) {
+                        if renderObject.pressed(mouseState.x(), mouseState.y(), window) {
                             pressed = true;
                             *activeObject = Some(i);
                             break;
@@ -148,7 +145,7 @@ fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &W
 
     match activeObject {
         Some(id) => {
-            renderObjects[*id].activeRender(renderer, window, camera);
+            renderObjects[*id].activeRender(renderer, window);
         }
         None => {}
     }

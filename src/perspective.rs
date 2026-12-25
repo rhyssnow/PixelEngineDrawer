@@ -72,18 +72,15 @@ impl renderObject {
             self.horizontalAngle -= movement / 2.0;
         }
     }
-    pub fn activeRender (&self, renderer: &mut WindowCanvas, window: &Window, camera: &camera) {
+    pub fn activeRender (&self, renderer: &mut WindowCanvas, window: &Window) {
         let color = Color::RGB(2, 111, 244);
         let radius = 5.0;
         let dimensions = (window.size_in_pixels().0 as f32 / 2.0, window.size_in_pixels().1 as f32 / 2.0);
 
-        let cameraCos = camera.angle.to_radians().cos();
-        let cameraSin = camera.angle.to_radians().sin();
-
-        let pointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions, cameraCos, cameraSin);
-        let pointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions, cameraCos, cameraSin);
-        let pointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions, cameraCos, cameraSin);
-        let pointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions, cameraCos, cameraSin);
+        let pointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions);
+        let pointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions);
+        let pointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions);
+        let pointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions);
 
         renderer.set_draw_color(color);
 
@@ -145,9 +142,6 @@ impl renderObject {
         let pointTL = self.corners[0].clone();
         let pointTR = self.corners[1].clone();
         let pointBL = self.corners[2].clone();
-
-        let cameraCos = camera.angle.to_radians().cos();
-        let cameraSin = camera.angle.to_radians().sin();
 
         let mut windowDimensions = window.size_in_pixels();
         windowDimensions.0 /= 2;
@@ -225,11 +219,11 @@ impl renderObject {
                         x += (pointBL.x - pointTL.x) * zPer;
                     }
 
-                    let point = projectPoint(x, y, z, windowDimensions, cameraCos, cameraSin);
+                    let point = projectPoint(x, y, z, windowDimensions);
                     vertices.push(Vertex { position: point, color, tex_coord: FPoint { x: texX, y: texY } });
                 }
                 else {
-                    let point = projectPoint(point3d.x, point3d.y, point3d.z, windowDimensions, cameraCos, cameraSin);
+                    let point = projectPoint(point3d.x, point3d.y, point3d.z, windowDimensions);
                     vertices.push(Vertex { position: point, color, tex_coord: FPoint { x: texX, y: texY } })
                 };
 
@@ -253,18 +247,15 @@ impl renderObject {
 
         renderer.render_geometry(&vertices, Some(image), &indices).unwrap();
     }
-    pub fn pressed (&self, mouseX: f32, mouseY: f32, window: &Window, camera: &camera) -> bool {
+    pub fn pressed (&self, mouseX: f32, mouseY: f32, window: &Window) -> bool {
         let mousePoint = Point::new(mouseX as i32, mouseY as i32);
 
         let dimensions = (window.size_in_pixels().0 as f32 / 2.0, window.size_in_pixels().1 as f32 / 2.0);
 
-        let cameraCos = camera.angle.to_radians().cos();
-        let cameraSin = camera.angle.to_radians().sin();
-
-        let FPointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions, cameraCos, cameraSin);
-        let FPointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions, cameraCos, cameraSin);
-        let FPointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions, cameraCos, cameraSin);
-        let FPointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions, cameraCos, cameraSin);
+        let FPointTL = projectPoint(self.corners[0].x, self.corners[0].y, self.corners[0].z, dimensions);
+        let FPointTR = projectPoint(self.corners[1].x, self.corners[1].y, self.corners[1].z, dimensions);
+        let FPointBL = projectPoint(self.corners[2].x, self.corners[2].y, self.corners[2].z, dimensions);
+        let FPointBR = projectPoint(self.corners[3].x, self.corners[3].y, self.corners[3].z, dimensions);
 
         let pointTL = (FPointTL.x as i32, FPointTL.y as i32).into();
         let pointTR = (FPointTR.x as i32, FPointTR.y as i32).into();
@@ -305,7 +296,7 @@ fn findSubdivisionCount (planeDepth: f32, desiredDepth: f32, maxSubdivisions: us
     maxSubdivisions
 }
 
-fn projectPoint (x: f32, y: f32, z: f32, window: (f32, f32), cameraCos: f32, cameraSin: f32) -> FPoint{
+fn projectPoint (x: f32, y: f32, z: f32, window: (f32, f32)) -> FPoint{
     let invZ = 1.0 / z;
 
     let sx = window.0 + FOCAL * x * invZ;
