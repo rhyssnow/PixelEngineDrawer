@@ -127,7 +127,7 @@ impl backgroundButton {
                             
                             object.imageDimensions.0 = texture.width() as f32;
                             object.imageDimensions.1 = texture.height() as f32;
-                            object.path = file.display().to_string();
+                            object.path = file.display().to_string().parse().unwrap();
                             
                             textureVec[object.texPos] = texture;
                             
@@ -137,7 +137,7 @@ impl backgroundButton {
                             let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
                             texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
 
-                            *backgroundObject = Some(renderObject::new(fpoint3d { x: 0.0, y: -60.0, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, 0.0, file.to_path_buf().file_name().unwrap().to_str().unwrap().to_string()));
+                            *backgroundObject = Some(renderObject::new(fpoint3d { x: 0.0, y: -60.0, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, 0.0, file.to_path_buf()));
 
                             textureVec.push(texture);
                         }
@@ -168,7 +168,7 @@ impl addButton {
                     let mut texture = renderer.create_texture_from_surface(&surface).unwrap();
                     texture.set_scale_mode(sdl3::render::ScaleMode::Nearest);
 
-                    renderObjects.push(renderObject::new(fpoint3d { x: 0.0, y: -60.0 - texture.height() as f32 / 2.9057187017, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, -45.0, file.to_path_buf().file_name().unwrap().to_str().unwrap().to_string()));
+                    renderObjects.push(renderObject::new(fpoint3d { x: 0.0, y: -60.0 - texture.height() as f32 / 2.9057187017, z: 20.0 }, (texture.width() as f32, texture.height() as f32), textureVec.len(), 0.0, -45.0, file.to_path_buf()));
 
                     textureVec.push(texture);
                 }

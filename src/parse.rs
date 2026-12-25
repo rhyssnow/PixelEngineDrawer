@@ -10,11 +10,14 @@ use crate::perspective::{fpoint3d, renderObject};
 pub fn parseIntoJson (backgroundObject: &Option<renderObject>, renderObjects: & Vec<renderObject>, path: String) {
     let mut objects: Vec<Value> = Vec::new();
 
+    fs::create_dir_all(path.clone() + "/assets").unwrap();
+
     for object in renderObjects {
+        fs::copy(object.path.clone(), path.clone() + "/assets/" + object.path.file_name().unwrap().to_str().unwrap()).unwrap();
         objects.push(json!({
             "ballastPoint": object.ballastPoint,
             "imageDimensions": object.imageDimensions,
-            "path": "assets/".to_string() + object.path.as_str(),
+            "path": "assets/".to_string() + object.path.file_name().unwrap().to_str().unwrap(),
             "verticalAngle": object.verticalAngle,
             "horizontalAngle": object.horizontalAngle,
         }))
@@ -24,8 +27,9 @@ pub fn parseIntoJson (backgroundObject: &Option<renderObject>, renderObjects: & 
     dataMap.insert("objects".to_string(), json!(objects));
     match backgroundObject {
         Some(object) => {
+            fs::copy(object.path.clone(), path.clone() + "/assets").unwrap();
             dataMap.insert("background".to_string(), json!({
-                "path": "assets/".to_string() + object.path.as_str(),
+                "path": "assets/".to_string() + object.path.file_name().unwrap().to_str().unwrap(),
                 "imageDimensions": object.imageDimensions,
             }));
         }
@@ -54,9 +58,9 @@ pub fn parseFromJson (path: PathBuf, textureVec: &mut Vec<Texture>, renderer: &m
             fpoint3d{x: object["ballastPoint"]["x"].as_f64().unwrap() as f32, y: object["ballastPoint"]["y"].as_f64().unwrap() as f32, z: object["ballastPoint"]["z"].as_f64().unwrap() as f32 },
             (object["imageDimensions"][0].as_f64().unwrap() as f32, object["imageDimensions"][1].as_f64().unwrap() as f32),
             textureVec.len(),
-            object["verticalAngle"].as_f64().unwrap() as f32,
             object["horizontalAngle"].as_f64().unwrap() as f32,
-            object["path"].as_str().unwrap().to_string(),
+            object["verticalAngle"].as_f64().unwrap() as f32,
+            PathBuf::from(object["path"].as_str().unwrap().to_string()),
         ));
 
         textureVec.push(texture);
@@ -75,7 +79,7 @@ pub fn parseFromJson (path: PathBuf, textureVec: &mut Vec<Texture>, renderer: &m
                 textureVec.len() - 1,
                 0.0,
                 0.0,
-                object["path"].as_str().unwrap().to_string(),
+                PathBuf::from(object["path"].as_str().unwrap().to_string()),
             ))
         }
         None => {
