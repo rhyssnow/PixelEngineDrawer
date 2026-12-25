@@ -221,7 +221,7 @@ impl renderObject {
 
                     let mut y = point3d.y;
                     let mut x = point3d.x;
-                    if self.verticalAngle.to_radians().sin() < (camera.angle+ 90.0).to_radians().sin() {
+                    if self.verticalAngle.to_radians().sin() > (camera.angle+ 90.0).to_radians().sin() {
                         y += (pointBL.y - pointTL.y) * zPer;
                         x -= (pointBL.x - pointTL.x) * zPer;
                     }

@@ -34,7 +34,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     let mut meshBox = meshBox::new(window);
     let mut pixelUI = pixelUI::new(&mut textureVec, renderer);
 
-    let mut camera = camera{position: fpoint3d{x:0.0, y:0.0, z:200.0}, angle: -90.0};
+    let mut camera = camera{position: fpoint3d{x:0.0, y:-200.0, z:900.0}, angle: 0.0};
 
     let mut activeObject: Option<usize> = None;
 
