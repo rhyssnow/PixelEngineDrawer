@@ -117,7 +117,7 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
             },
             Event::MouseButtonDown { mouse_btn, .. } => {
                 if mouse_btn == MouseButton::Left {
-                    sort(renderObjects, activeObject, camera);
+                    sort(renderObjects, activeObject);
                     mousePressed = true;
                     let mut pressed = false;
 
@@ -150,7 +150,7 @@ fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &W
         None => {}
     }
 
-    sort(renderObjects, activeObject, camera);
+    sort(renderObjects, activeObject);
 
     for renderObject in renderObjects.iter_mut() {
         renderObject.render(camera, renderer, &textureVec[renderObject.texPos], window);

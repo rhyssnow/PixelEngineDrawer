@@ -24,6 +24,7 @@ pub struct camera {
 #[derive(Clone)]
 pub struct renderObject {
     pub(crate) ballastPoint: fpoint3d,
+    pub ballastPointCW: fpoint3d,
     pub(crate) horizontalAngle: f32,
     pub(crate) verticalAngle: f32,
     pub(crate) imageDimensions: (f32, f32),
@@ -35,7 +36,7 @@ pub struct renderObject {
 const FOCAL: f32 = 320.0;
 
 impl renderObject {
-    pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32, path: PathBuf) -> renderObject {renderObject{ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}], cornersGW: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}], path}}
+    pub fn new(ballastPoint: fpoint3d, imageDimensions: (f32, f32), texPos: usize, horizontalAngle: f32, verticalAngle: f32, path: PathBuf) -> renderObject {renderObject{ballastPoint, ballastPointCW: ballastPoint, imageDimensions, texPos, horizontalAngle, verticalAngle, corners: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}], cornersGW: [fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}, fpoint3d{x: 0.0, y: 0.0, z: 0.0}], path}}
 
     pub fn input(&mut self, events: &mut EventPump, movement: f32, cameraAngle: f32) {
         let keyboardState = events.keyboard_state();
@@ -158,6 +159,30 @@ impl renderObject {
         }
 
         self.corners = threeDRect;
+
+        self.ballastPointCW = self.ballastPoint;
+
+        self.ballastPointCW.y += cameraPos.y;
+        self.ballastPointCW.x += cameraPos.x;
+        self.ballastPointCW.z += cameraPos.z;
+        
+        let oz = self.ballastPointCW.z;
+        let ox = self.ballastPointCW.x;
+        
+        let hypotenuse = (ox * ox + oz * oz).sqrt();
+        let angle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
+
+        self.ballastPointCW.x = hypotenuse * angle.sin();
+        self.ballastPointCW.z = hypotenuse * angle.cos();
+        
+        let oz = self.ballastPointCW.z;
+        let oy = self.ballastPointCW.y;
+        
+        let hypotenuse = (oy * oy + oz * oz).sqrt();
+        let angle = oy.atan2(oz) + camera.verticalAngle.to_radians();
+
+        self.ballastPointCW.y = hypotenuse * angle.sin();
+        self.ballastPointCW.z = hypotenuse * angle.cos();
     }
     fn subdivisionRender (&self, window: &Window, camera: &mut camera, renderer: &mut WindowCanvas, image: &Texture)  {
         let pointTL = self.corners[0].clone();
