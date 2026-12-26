@@ -17,7 +17,8 @@ pub struct fpoint3d {
 
 pub struct camera {
     pub position: fpoint3d,
-    pub angle: f32
+    pub verticalAngle: f32,
+    pub horizontalAngle: f32
 }
 
 #[derive(Clone)]
@@ -39,17 +40,24 @@ impl renderObject {
     pub fn input(&mut self, events: &mut EventPump, movement: f32, cameraAngle: f32) {
         let keyboardState = events.keyboard_state();
 
+        let cameraCos = cameraAngle.to_radians().cos();
+        let cameraSin = cameraAngle.to_radians().sin();
+
         if keyboardState.is_scancode_pressed(Scancode::W) {
-            self.ballastPoint.z += movement;
+            self.ballastPoint.z += movement * cameraCos;
+            self.ballastPoint.x -= movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::S) {
-            self.ballastPoint.z -= movement;
+            self.ballastPoint.z -= movement * cameraCos;
+            self.ballastPoint.x += movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::A) {
-            self.ballastPoint.x -= movement * 2.0;
+            self.ballastPoint.x -= movement * cameraCos;
+            self.ballastPoint.z -= movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::D) {
-            self.ballastPoint.x += movement * 2.0;
+            self.ballastPoint.x += movement * cameraCos;
+            self.ballastPoint.z += movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::LShift) {
             self.ballastPoint.y -= movement;
@@ -129,15 +137,24 @@ impl renderObject {
 
         for i in 0..4 {
             let oz = threeDRect[i].z + cameraPos.z;
+            let ox = threeDRect[i].x + cameraPos.x;
+
+            let hypotenuse = (ox * ox + oz * oz).sqrt();
+            let angle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
+
+            threeDRect[i].x = hypotenuse * angle.sin();
+            threeDRect[i].z = hypotenuse * angle.cos();
+        }
+
+        for i in 0..4 {
+            let oz = threeDRect[i].z;
             let oy = threeDRect[i].y + cameraPos.y;
 
             let hypotenuse = (oy * oy + oz * oz).sqrt();
-            let angle = oy.atan2(oz) + camera.angle.to_radians();
+            let angle = oy.atan2(oz) + camera.verticalAngle.to_radians();
 
             threeDRect[i].y = hypotenuse * angle.sin();
             threeDRect[i].z = hypotenuse * angle.cos();
-
-            threeDRect[i].x += cameraPos.x;
         }
 
         self.corners = threeDRect;
@@ -171,9 +188,6 @@ impl renderObject {
             }
         }
 
-        println!("pointTl: {:?}", pointTL);
-        println!("pointBL: {:?}", pointBL);
-
         let totalDepth = deepD - shallowD;
         let subdivisions = findSubdivisionCount(totalDepth, 5.0, 64);
 
@@ -206,10 +220,6 @@ impl renderObject {
 
                 let point3d = fpoint3d{x: baseX + growthWCol + growthWRow, y: baseY + growthHCol + growthHRow, z: baseZ + growthDCol + growthDRow};
 
-                if column == 0 && (row == 0 || row == subdivisions) {
-                    println!("point {}: {:?}", row, point3d)
-                }
-
                 growthWCol += planeWidthGrowthH;
                 growthHCol += planeHeightGrowthH;
                 growthDCol += planeDepthGrowthH;
@@ -221,7 +231,7 @@ impl renderObject {
 
                     let mut y = point3d.y;
                     let mut x = point3d.x;
-                    if self.verticalAngle.to_radians().sin() > (camera.angle+ 90.0).to_radians().sin() {
+                    if self.verticalAngle.to_radians().sin() > (camera.verticalAngle+ 90.0).to_radians().sin() {
                         y += (pointBL.y - pointTL.y) * zPer;
                         x -= (pointBL.x - pointTL.x) * zPer;
                     }
@@ -299,6 +309,7 @@ fn areaTriangle (pointA: Point, pointB: Point, pointC: Point) -> i32 {
 
 fn findSubdivisionCount (planeDepth: f32, desiredDepth: f32, maxSubdivisions: usize) -> usize {
     for subdivision in 1..maxSubdivisions {
+
         let divisionDepth = planeDepth / subdivision as f32;
         if divisionDepth < desiredDepth {
             return subdivision;

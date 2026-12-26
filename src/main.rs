@@ -34,7 +34,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     let mut meshBox = meshBox::new(window);
     let mut pixelUI = pixelUI::new(&mut textureVec, renderer);
 
-    let mut camera = camera{position: fpoint3d{x:0.0, y:-200.0, z:900.0}, angle: 0.0};
+    let mut camera = camera{position: fpoint3d{x:0.0, y:-200.0, z:900.0}, verticalAngle: 0.0, horizontalAngle: 0.0};
 
     let mut activeObject: Option<usize> = None;
 
@@ -57,19 +57,26 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
     let keyboardState = eventPump.keyboard_state();
     let movement = time.elapsed().as_secs_f32() * 300.0;
     *time = Instant::now();
+
+    let cameraCos = camera.horizontalAngle.to_radians().cos();
+    let cameraSin = camera.horizontalAngle.to_radians().sin();
     
     if activeObject.is_none() {
         if keyboardState.is_scancode_pressed(Scancode::W) {
-            camera.position.z -= movement;
+            camera.position.z -= movement * cameraCos;
+            camera.position.x += movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::S) {
-            camera.position.z += movement;
+            camera.position.z += movement * cameraCos;
+            camera.position.x -= movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::D) {
-            camera.position.x -= movement * 1.5;
+            camera.position.x -= movement * cameraCos;
+            camera.position.z -= movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::A) {
-            camera.position.x += movement * 1.5;
+            camera.position.x += movement * cameraCos;
+            camera.position.z += movement * cameraSin;
         }
         if keyboardState.is_scancode_pressed(Scancode::Space) {
             camera.position.y -= movement;
@@ -78,16 +85,22 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
             camera.position.y += movement;
         }
         if keyboardState.is_scancode_pressed(Scancode::Up) {
-            camera.angle -= movement / 4.0;
+            camera.verticalAngle -= movement / 4.0;
         }
         if keyboardState.is_scancode_pressed(Scancode::Down) {
-            camera.angle += movement / 4.0;
+            camera.verticalAngle += movement / 4.0;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Left) {
+            camera.horizontalAngle += movement / 4.0;
+        }
+        if keyboardState.is_scancode_pressed(Scancode::Right) {
+            camera.horizontalAngle -= movement / 4.0;
         }
     }
 
     match activeObject {
         Some(id) => {
-            renderObjects[*id].input(&mut eventPump, movement, camera.angle);
+            renderObjects[*id].input(&mut eventPump, movement, camera.horizontalAngle);
         }
         None => {}
     }

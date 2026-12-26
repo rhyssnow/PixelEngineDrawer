@@ -9,8 +9,8 @@ pub fn sort (renderObjects: &mut Vec<renderObject>, activeObject: &mut Option<us
 
 fn presort (renderObjects: &mut Vec<renderObject>, camera: &camera, activeObject: &mut Option<usize>) {
     let mut order = Vec::new();
-    let angleCos = camera.angle.to_radians().cos();
-    let angleSin = camera.angle.to_radians().sin();
+    let angleCos = camera.verticalAngle.to_radians().cos();
+    let angleSin = camera.verticalAngle.to_radians().sin();
     for (i, object) in renderObjects.iter().enumerate() {
         let distance = (-object.ballastPoint.z * angleSin) + (object.ballastPoint.y * angleCos);
         order.push((distance, i));
