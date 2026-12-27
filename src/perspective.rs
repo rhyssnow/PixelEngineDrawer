@@ -165,19 +165,19 @@ impl renderObject {
         self.ballastPointCW.y += cameraPos.y;
         self.ballastPointCW.x += cameraPos.x;
         self.ballastPointCW.z += cameraPos.z;
-        
+
         let oz = self.ballastPointCW.z;
         let ox = self.ballastPointCW.x;
-        
+
         let hypotenuse = (ox * ox + oz * oz).sqrt();
         let angle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
 
         self.ballastPointCW.x = hypotenuse * angle.sin();
         self.ballastPointCW.z = hypotenuse * angle.cos();
-        
+
         let oz = self.ballastPointCW.z;
         let oy = self.ballastPointCW.y;
-        
+
         let hypotenuse = (oy * oy + oz * oz).sqrt();
         let angle = oy.atan2(oz) + camera.verticalAngle.to_radians();
 
@@ -214,9 +214,10 @@ impl renderObject {
         }
 
         let totalDepth = deepD - shallowD;
-        let subdivisions = findSubdivisionCount(totalDepth, 5.0, 64);
+        let subdivisions = findSubdivisionCount(totalDepth, 5.0, 96);
 
         let color = FColor::RGBA(1.0, 1.0, 1.0, 1.0);
+        let clipColor = FColor::RGBA(0.0, 0.0, 0.0, 0.0);
 
         let subdivisionMult = 1.0 / subdivisions as f32;
 
@@ -231,6 +232,8 @@ impl renderObject {
         let mut growthWRow = 0.0;
         let mut growthHRow = 0.0;
         let mut growthDRow = 0.0;
+
+        let mut prevClippedV = false;
 
         for row in 0..subdivisions + 1 {
             let texY = row as f32 * subdivisionMult;
@@ -256,7 +259,7 @@ impl renderObject {
 
                     let mut y = point3d.y;
                     let mut x = point3d.x;
-                    if self.verticalAngle.to_radians().sin() > (camera.verticalAngle+ 90.0).to_radians().sin() {
+                    if self.verticalAngle.to_radians().sin() < (camera.verticalAngle+ 90.0).to_radians().sin() {
                         y += (pointBL.y - pointTL.y) * zPer;
                         x -= (pointBL.x - pointTL.x) * zPer;
                     }
@@ -266,7 +269,18 @@ impl renderObject {
                     }
 
                     let point = projectPoint(x, y, z, windowDimensions);
-                    vertices.push(Vertex { position: point, color, tex_coord: FPoint { x: texX, y: texY } });
+                    vertices.push(Vertex { position: point, color: clipColor, tex_coord: FPoint { x: texX, y: texY } });
+                    let prevClippedH = if vertices[row * column + row + column].color == clipColor {
+                        true
+                    } else {
+                        false
+                    };
+
+                    if prevClippedV && prevClippedH {
+                        continue;
+                    }
+
+                    prevClippedV = true;
                 }
                 else {
                     let point = projectPoint(point3d.x, point3d.y, point3d.z, windowDimensions);
