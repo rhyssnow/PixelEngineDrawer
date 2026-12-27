@@ -136,30 +136,6 @@ impl renderObject {
 
         self.cornersGW = threeDRect;
 
-        for i in 0..4 {
-            let oz = threeDRect[i].z + cameraPos.z;
-            let ox = threeDRect[i].x + cameraPos.x;
-
-            let hypotenuse = (ox * ox + oz * oz).sqrt();
-            let angle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
-
-            threeDRect[i].x = hypotenuse * angle.sin();
-            threeDRect[i].z = hypotenuse * angle.cos();
-        }
-
-        for i in 0..4 {
-            let oz = threeDRect[i].z;
-            let oy = threeDRect[i].y + cameraPos.y;
-
-            let hypotenuse = (oy * oy + oz * oz).sqrt();
-            let angle = oy.atan2(oz) + camera.verticalAngle.to_radians();
-
-            threeDRect[i].y = hypotenuse * angle.sin();
-            threeDRect[i].z = hypotenuse * angle.cos();
-        }
-
-        self.corners = threeDRect;
-
         self.ballastPointCW = self.ballastPoint;
 
         self.ballastPointCW.y += cameraPos.y;
@@ -172,6 +148,8 @@ impl renderObject {
         let hypotenuse = (ox * ox + oz * oz).sqrt();
         let angle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
 
+        let xAngle = angle;
+
         self.ballastPointCW.x = hypotenuse * angle.sin();
         self.ballastPointCW.z = hypotenuse * angle.cos();
 
@@ -182,7 +160,38 @@ impl renderObject {
         let angle = oy.atan2(oz) + camera.verticalAngle.to_radians();
 
         self.ballastPointCW.y = hypotenuse * angle.sin();
-        self.ballastPointCW.z = hypotenuse * angle.cos();
+
+        let zDif = self.ballastPoint.z - hypotenuse * angle.cos();
+        self.ballastPointCW.z += zDif * xAngle.cos();
+        self.ballastPointCW.x += zDif * xAngle.sin();
+
+        for point in threeDRect.iter_mut() {
+            let oz = point.z + cameraPos.z;
+            let ox = point.x + cameraPos.x;
+            let oy = point.y + cameraPos.y;
+
+            let flatDiscAngle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
+            let skinnyDiscAngle = oy.atan2(oz) + camera.verticalAngle.to_radians();
+
+            let hypotenuse = (oy * oy + oz * oz + ox * ox).sqrt();
+
+            let flatX = hypotenuse*flatDiscAngle.sin();
+            let flatZ = hypotenuse*flatDiscAngle.cos();
+            let zDif = self.ballastPointCW.z - flatZ;
+            let xDif = self.ballastPointCW.x - flatX;
+
+            let skinnyY = hypotenuse*skinnyDiscAngle.sin();
+            let skinnyZ = hypotenuse*skinnyDiscAngle.cos();
+
+            point.y = skinnyY;
+            point.x = skinnyZ * xAngle.sin() + xDif;
+            point.z = skinnyZ * xAngle.cos() + zDif;
+        }
+
+
+        self.corners = threeDRect;
+
+        println!("{:?}", self.corners);
     }
     fn subdivisionRender (&self, window: &Window, camera: &mut camera, renderer: &mut WindowCanvas, image: &Texture)  {
         let pointTL = self.corners[0].clone();
