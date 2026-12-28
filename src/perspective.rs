@@ -125,8 +125,6 @@ impl renderObject {
         let width = imageWidth * self.horizontalAngle.to_radians().cos();
         let depthOffset = imageWidth * self.horizontalAngle.to_radians().sin();
 
-
-
         let pointTL = fpoint3d{x: x - width / 2.0 + widthOffset / 2.0, y: y + height / 2.0, z: z + depthOffset / 2.0 + depth / 2.0};
         let pointTR = fpoint3d{x: x + width / 2.0 + widthOffset / 2.0, y: y + height / 2.0, z: z - depthOffset / 2.0 + depth / 2.0};
         let pointBL = fpoint3d{x: x - width / 2.0 - widthOffset / 2.0, y: y - height / 2.0, z: z + depthOffset / 2.0 - depth / 2.0};
@@ -161,33 +159,27 @@ impl renderObject {
 
         self.ballastPointCW.y = hypotenuse * angle.sin();
 
-        let zDif = self.ballastPoint.z - hypotenuse * angle.cos();
-        self.ballastPointCW.z += zDif * xAngle.cos();
-        self.ballastPointCW.x += zDif * xAngle.sin();
+        self.ballastPointCW.z = hypotenuse * angle.cos();
 
         for point in threeDRect.iter_mut() {
             let oz = point.z + cameraPos.z;
             let ox = point.x + cameraPos.x;
             let oy = point.y + cameraPos.y;
 
-            let flatDiscAngle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
-            let skinnyDiscAngle = oy.atan2(oz) + camera.verticalAngle.to_radians();
+            let hypotenuse = (ox * ox + oz * oz).sqrt();
+            let angle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
 
-            let hypotenuse = (oy * oy + oz * oz + ox * ox).sqrt();
+            point.x = hypotenuse * angle.sin();
+            point.z = hypotenuse * angle.cos();
 
-            let flatX = hypotenuse*flatDiscAngle.sin();
-            let flatZ = hypotenuse*flatDiscAngle.cos();
-            let zDif = self.ballastPointCW.z - flatZ;
-            let xDif = self.ballastPointCW.x - flatX;
+            let oz = point.z;
 
-            let skinnyY = hypotenuse*skinnyDiscAngle.sin();
-            let skinnyZ = hypotenuse*skinnyDiscAngle.cos();
+            let hypotenuse = (oy * oy + oz * oz).sqrt();
+            let angle = oy.atan2(oz) + camera.verticalAngle.to_radians();
 
-            point.y = skinnyY;
-            point.x = skinnyZ * xAngle.sin() + xDif;
-            point.z = skinnyZ * xAngle.cos() + zDif;
+            point.y = hypotenuse * angle.sin();
+            point.z = hypotenuse * angle.cos();
         }
-
 
         self.corners = threeDRect;
 
