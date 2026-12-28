@@ -146,8 +146,6 @@ impl renderObject {
         let hypotenuse = (ox * ox + oz * oz).sqrt();
         let angle = ox.atan2(oz) + camera.horizontalAngle.to_radians();
 
-        let xAngle = angle;
-
         self.ballastPointCW.x = hypotenuse * angle.sin();
         self.ballastPointCW.z = hypotenuse * angle.cos();
 
@@ -158,7 +156,6 @@ impl renderObject {
         let angle = oy.atan2(oz) + camera.verticalAngle.to_radians();
 
         self.ballastPointCW.y = hypotenuse * angle.sin();
-
         self.ballastPointCW.z = hypotenuse * angle.cos();
 
         for point in threeDRect.iter_mut() {

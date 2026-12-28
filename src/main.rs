@@ -1,11 +1,13 @@
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 
+use std::path::Path;
 use std::time::Instant;
 use sdl3::keyboard::{ Scancode};
 use sdl3::mouse::MouseButton;
 use sdl3::pixels::Color;
 use sdl3::render::{ Texture, WindowCanvas};
+use sdl3::ttf::Font;
 use sdl3::video::Window;
 use crate::perspective::{camera, fpoint3d, renderObject};
 use crate::order::{sort};
@@ -39,9 +41,14 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     let mut activeObject: Option<usize> = None;
 
     let mut inputTime = Instant::now();
+
+    let path = Path::new("src/PixelUI/DovesTypeText-Regular.ttf"); //here
+    let ttfContext = sdl3::ttf::init().map_err(|e| e.to_string()).unwrap();
+    let font = ttfContext.load_font(path, 100.0).expect("SDL_TTF failed to load font.");
+
     while running {
-        input(&mut running, &mut camera, &mut inputTime, &mut renderObjects, &mut activeObject, window, &mut pixelUI, &mut meshBox);
-        render(&mut textureVec, renderer, window, &mut renderObjects, &mut camera, &mut activeObject, &mut pixelUI, &mut meshBox, &mut backgroundObject);
+        let moved = input(&mut running, &mut camera, &mut inputTime, &mut renderObjects, &mut activeObject, window, &mut pixelUI, &mut meshBox);
+        render(&mut textureVec, renderer, window, &mut renderObjects, &mut camera, &mut activeObject, &mut pixelUI, &mut meshBox, &mut backgroundObject, &font, moved);
         update(&mut pixelUI, &mut textureVec, renderer, &mut backgroundObject, &mut renderObjects);
 
         renderer.set_draw_color(Color::RGB(0, 0, 0));
@@ -51,7 +58,7 @@ fn renderLoop(renderer: &mut WindowCanvas, window: & Window) {
     }
 }
 
-fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObjects: &mut Vec<renderObject>, activeObject: &mut Option<usize>, window: &Window, pixelUI: &mut pixelUI, meshBox: &mut meshBox) {
+fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObjects: &mut Vec<renderObject>, activeObject: &mut Option<usize>, window: &Window, pixelUI: &mut pixelUI, meshBox: &mut meshBox) -> bool {
     let mut eventPump = sdl3::init().unwrap().event_pump().unwrap();
 
     let keyboardState = eventPump.keyboard_state();
@@ -60,41 +67,53 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
 
     let cameraCos = camera.horizontalAngle.to_radians().cos();
     let cameraSin = camera.horizontalAngle.to_radians().sin();
+
+    let mut moved = false;
     
     if activeObject.is_none() {
         if keyboardState.is_scancode_pressed(Scancode::W) {
             camera.position.z -= movement * cameraCos;
             camera.position.x += movement * cameraSin;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::S) {
             camera.position.z += movement * cameraCos;
             camera.position.x -= movement * cameraSin;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::D) {
             camera.position.x -= movement * cameraCos;
             camera.position.z -= movement * cameraSin;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::A) {
             camera.position.x += movement * cameraCos;
             camera.position.z += movement * cameraSin;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::Space) {
             camera.position.y -= movement;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::LShift) {
             camera.position.y += movement;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::Up) {
             camera.verticalAngle -= movement / 4.0;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::Down) {
             camera.verticalAngle += movement / 4.0;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::Left) {
             camera.horizontalAngle += movement / 4.0;
+            moved = true;
         }
         if keyboardState.is_scancode_pressed(Scancode::Right) {
             camera.horizontalAngle -= movement / 4.0;
+            moved = true;
         }
     }
 
@@ -139,10 +158,12 @@ fn input (running: &mut bool, camera: &mut camera, time: &mut Instant, renderObj
     }
 
     pixelUI.input(running, window, meshBox, &mut eventPump, mousePressed);
+
+    moved
 }
 
 
-fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &mut camera, activeObject:  &mut Option<usize>, pixelUI: &mut pixelUI, meshBox: &mut meshBox, backgroundObject: &mut Option<renderObject>) {
+fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &Window, renderObjects: &mut Vec<renderObject>, camera: &mut camera, activeObject:  &mut Option<usize>, pixelUI: &mut pixelUI, meshBox: &mut meshBox, backgroundObject: &mut Option<renderObject>, font: &Font, moved: bool) {
     match backgroundObject{
         Some(object) => {
             object.render(camera, renderer, &textureVec[object.texPos], window);
@@ -163,7 +184,7 @@ fn render(textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, window: &W
         None => {}
     }
 
-    pixelUI.render(textureVec, renderer, window, meshBox);
+    pixelUI.render(textureVec, renderer, window, meshBox, font, camera, moved);
 }
 
 fn update (pixelUI: &mut pixelUI, textureVec: &mut Vec<Texture>, renderer: &mut WindowCanvas, backgroundObject: &mut Option<renderObject>, renderObjects: &mut Vec<renderObject>) {
